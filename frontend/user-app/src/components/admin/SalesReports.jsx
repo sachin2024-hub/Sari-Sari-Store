@@ -9,6 +9,8 @@ export default function SalesReports() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showDiscountModal, setShowDiscountModal] = useState(false);
+  const pageSize = 15;
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     fetchSales();
@@ -24,6 +26,7 @@ export default function SalesReports() {
       if (data.ok) {
         setSales(data.sales || []);
         setSummary(data.summary || { transactionCount: 0, totalRevenue: 0, totalDiscount: 0 });
+        setPage(1);
       } else {
         setError(data.message || 'Failed to load sales');
       }
@@ -42,6 +45,9 @@ export default function SalesReports() {
   };
 
   const periodLabel = { daily: 'Today', weekly: 'Last 7 Days', monthly: 'Last 30 Days' };
+
+  const totalPages = Math.max(1, Math.ceil(sales.length / pageSize));
+  const paginatedSales = sales.slice((page - 1) * pageSize, page * pageSize);
 
   const discountBreakdown = (() => {
     const byCustomer = {};
@@ -145,7 +151,7 @@ export default function SalesReports() {
               </tr>
             </thead>
             <tbody>
-              {sales.map((s) => (
+              {paginatedSales.map((s) => (
                 <tr key={s.id}>
                   <td>{s.transaction_number}</td>
                   <td>{formatDate(s.created_at)}</td>
@@ -156,6 +162,30 @@ export default function SalesReports() {
               ))}
             </tbody>
           </table>
+
+          {sales.length > pageSize && (
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 16, alignItems: 'center' }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+              >
+                Prev
+              </button>
+              <span style={{ fontWeight: 800, color: '#374151' }}>
+                Page {page} / {totalPages}
+              </span>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+              >
+                Next
+              </button>
+            </div>
+          )}
         </div>
       )}
       {showDiscountModal && (

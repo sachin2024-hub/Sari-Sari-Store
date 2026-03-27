@@ -7,6 +7,9 @@ export default function ManageCustomers() {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [editingCustomer, setEditingCustomer] = useState(null);
+  const pageSize = 15;
+  const [page, setPage] = useState(1);
   const [formData, setFormData] = useState({
     name: '',
     phone_number: '',
@@ -28,6 +31,7 @@ export default function ManageCustomers() {
       
       if (data.ok) {
         setCustomers(data.customers || []);
+        setPage(1);
       }
     } catch (err) {
       console.error('Error fetching customers:', err);
@@ -49,8 +53,14 @@ export default function ManageCustomers() {
 
     try {
       setLoading(true);
-      const response = await fetch(`${API_URL}/api/customers`, {
-        method: 'POST',
+      const isEditing = !!editingCustomer;
+      const url = isEditing
+        ? `${API_URL}/api/customers/${editingCustomer.id}`
+        : `${API_URL}/api/customers`;
+      const method = isEditing ? 'PUT' : 'POST';
+
+      const response = await fetch(url, {
+        method,
         headers: {
           'Content-Type': 'application/json',
         },
@@ -71,7 +81,7 @@ export default function ManageCustomers() {
       const data = await response.json();
 
       if (data.ok) {
-        setMessage('Customer created successfully!');
+        setMessage(isEditing ? 'Customer updated successfully!' : 'Customer created successfully!');
         setMessageType('success');
         setFormData({
           name: '',
@@ -79,10 +89,11 @@ export default function ManageCustomers() {
           address: '',
           email: ''
         });
+        setEditingCustomer(null);
         setShowForm(false);
         fetchCustomers();
       } else {
-        setMessage(data.message || 'Failed to create customer');
+        setMessage(data.message || (isEditing ? 'Failed to update customer' : 'Failed to create customer'));
         setMessageType('error');
       }
     } catch (error) {
@@ -98,14 +109,78 @@ export default function ManageCustomers() {
     }
   };
 
+  const startCreate = () => {
+    setEditingCustomer(null);
+    setFormData({
+      name: '',
+      phone_number: '',
+      address: '',
+      email: ''
+    });
+    setShowForm(true);
+  };
+
+  const startEdit = (customer) => {
+    setEditingCustomer(customer);
+    setFormData({
+      name: customer.name || '',
+      phone_number: customer.phone_number || '',
+      address: customer.address || '',
+      email: customer.email || ''
+    });
+    setShowForm(true);
+  };
+
+  const handleCancel = () => {
+    setEditingCustomer(null);
+    setShowForm(false);
+  };
+
+  const handleDelete = async (customer) => {
+    const confirmed = window.confirm(`Are you sure you want to delete "${customer.name}"?`);
+    if (!confirmed) return;
+
+    try {
+      setLoading(true);
+      setMessage('');
+      setMessageType('');
+
+      const response = await fetch(`${API_URL}/api/customers/${customer.id}`, {
+        method: 'DELETE'
+      });
+
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (e) {
+        // ignore non-json
+      }
+
+      if (response.ok && data.ok !== false) {
+        setMessage(data.message || 'Customer deleted successfully.');
+        setMessageType('success');
+        fetchCustomers();
+      } else {
+        setMessage((data && data.message) || 'Failed to delete customer');
+        setMessageType('error');
+      }
+    } catch (error) {
+      console.error('Error deleting customer:', error);
+      setMessage('Unable to delete customer. Please check if backend is running.');
+      setMessageType('error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const totalPages = Math.max(1, Math.ceil(customers.length / pageSize));
+  const paginatedCustomers = customers.slice((page - 1) * pageSize, page * pageSize);
+
   return (
     <div className="manage-section">
       <div className="section-header">
         <h3>Customer Management</h3>
-        <button 
-          className="btn-primary" 
-          onClick={() => setShowForm(!showForm)}
-        >
+        <button className="btn-primary" onClick={showForm ? handleCancel : startCreate}>
           {showForm ? '✕ Cancel' : '+ Add New Customer'}
         </button>
       </div>
@@ -163,7 +238,7 @@ export default function ManageCustomers() {
 
           <div className="form-actions">
             <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? 'Creating...' : 'Create Customer'}
+              {loading ? (editingCustomer ? 'Saving...' : 'Creating...') : (editingCustomer ? 'Save Changes' : 'Create Customer')}
             </button>
           </div>
         </form>
@@ -191,22 +266,65 @@ export default function ManageCustomers() {
                 <th>Email</th>
                 <th>Address</th>
                 <th>Date Added</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {customers.map((customer) => (
+              {paginatedCustomers.map((customer) => (
                 <tr key={customer.id}>
                   <td className="customer-name">{customer.name}</td>
                   <td>{customer.phone_number || 'N/A'}</td>
                   <td>{customer.email || 'N/A'}</td>
                   <td>{customer.address || 'N/A'}</td>
                   <td>{customer.created_at ? new Date(customer.created_at).toLocaleDateString() : 'N/A'}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ marginRight: 8 }}
+                      onClick={() => startEdit(customer)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' }}
+                      onClick={() => handleDelete(customer)}
+                    >
+                      Delete
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
       </div>
+
+      {customers.length > pageSize && (
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 16, alignItems: 'center' }}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page === 1}
+          >
+            Prev
+          </button>
+          <span style={{ fontWeight: 800, color: '#374151' }}>
+            Page {page} / {totalPages}
+          </span>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page === totalPages}
+          >
+            Next
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -6,6 +6,21 @@ export default function InventoryMonitoring() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const pageSize = 15;
+  const [page, setPage] = useState(1);
+  const [formData, setFormData] = useState({
+    name: '',
+    barcode: '',
+    category_id: '',
+    description: '',
+    price: '',
+    cost: '',
+    stock_quantity: '',
+    reorder_point: '10',
+    unit: 'piece'
+  });
 
   useEffect(() => {
     fetchProducts();
@@ -20,6 +35,7 @@ export default function InventoryMonitoring() {
 
       if (data.ok) {
         setProducts(data.products || []);
+        setPage(1);
       } else {
         setError(data.message || 'Failed to load products');
       }
@@ -33,6 +49,99 @@ export default function InventoryMonitoring() {
 
   const lowStock = products.filter((p) => (parseInt(p.stock_quantity) || 0) <= (parseInt(p.reorder_point) || 10));
   const outOfStock = products.filter((p) => (parseInt(p.stock_quantity) || 0) <= 0);
+
+  const startEdit = (product) => {
+    setEditingProduct(product);
+    setFormData({
+      name: product.name || '',
+      barcode: product.barcode || '',
+      category_id: product.category_id || '',
+      description: product.description || '',
+      price: product.price ?? '',
+      cost: product.cost ?? '',
+      stock_quantity: product.stock_quantity ?? '',
+      reorder_point: product.reorder_point ?? '10',
+      unit: product.unit || 'piece'
+    });
+    setShowForm(true);
+  };
+
+  const handleCancel = () => {
+    setEditingProduct(null);
+    setShowForm(false);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (!formData.name || !formData.price || formData.stock_quantity === '') {
+      setError('Name, price, and stock quantity are required');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const response = await fetch(`${API_URL}/api/products/${editingProduct.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      });
+
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (e) {
+        // ignore
+      }
+
+      if (response.ok && data.ok !== false) {
+        setError('');
+        setShowForm(false);
+        setEditingProduct(null);
+        fetchProducts();
+      } else {
+        setError((data && data.message) || 'Failed to update product');
+      }
+    } catch (err) {
+      console.error('Error updating product:', err);
+      setError('Unable to update product. Please check if backend is running.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async (product) => {
+    const confirmed = window.confirm(`Are you sure you want to delete "${product.name}"?`);
+    if (!confirmed) return;
+
+    try {
+      setLoading(true);
+      setError('');
+      const response = await fetch(`${API_URL}/api/products/${product.id}`, { method: 'DELETE' });
+
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (e) {
+        // ignore
+      }
+
+      if (response.ok && data.ok !== false) {
+        fetchProducts();
+      } else {
+        setError((data && data.message) || 'Failed to delete product');
+      }
+    } catch (err) {
+      console.error('Error deleting product:', err);
+      setError('Unable to delete product. Please check if backend is running.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const totalPages = Math.max(1, Math.ceil(products.length / pageSize));
+  const paginatedProducts = products.slice((page - 1) * pageSize, page * pageSize);
 
   return (
     <div className="manage-section">
@@ -77,6 +186,112 @@ export default function InventoryMonitoring() {
         </div>
       )}
 
+      {showForm && editingProduct && (
+        <form className="product-form" onSubmit={handleSubmit} style={{ marginBottom: 24 }}>
+          <div className="section-header" style={{ marginBottom: 16 }}>
+            <h3 style={{ margin: 0, fontSize: 18 }}>Edit Product</h3>
+            <button type="button" className="btn-secondary" onClick={handleCancel}>
+              ✕ Cancel
+            </button>
+          </div>
+
+          <div className="form-row">
+            <div className="form-group">
+              <label>Product Name *</label>
+              <input
+                type="text"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>Barcode (Optional)</label>
+              <input
+                type="text"
+                value={formData.barcode}
+                onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="form-row">
+            <div className="form-group">
+              <label>Price (₱) *</label>
+              <input
+                type="number"
+                step="0.01"
+                value={formData.price}
+                onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>Cost (₱) (Optional)</label>
+              <input
+                type="number"
+                step="0.01"
+                value={formData.cost}
+                onChange={(e) => setFormData({ ...formData, cost: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="form-row">
+            <div className="form-group">
+              <label>Stock Quantity *</label>
+              <input
+                type="number"
+                value={formData.stock_quantity}
+                onChange={(e) => setFormData({ ...formData, stock_quantity: e.target.value })}
+                required
+              />
+            </div>
+            <div className="form-row-inline">
+              <div className="form-group">
+                <label>Reorder Point</label>
+                <input
+                  type="number"
+                  value={formData.reorder_point}
+                  onChange={(e) => setFormData({ ...formData, reorder_point: e.target.value })}
+                />
+              </div>
+              <div className="form-group">
+                <label>Unit</label>
+                <select value={formData.unit} onChange={(e) => setFormData({ ...formData, unit: e.target.value })}>
+                  <option value="piece">Piece</option>
+                  <option value="pack">Pack</option>
+                  <option value="bottle">Bottle</option>
+                  <option value="box">Box</option>
+                  <option value="kg">Kilogram</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label>Description (Optional)</label>
+            <textarea
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              rows="3"
+            />
+          </div>
+
+          {error && (
+            <div className={`form-message ${'error'}`} style={{ marginTop: 8 }}>
+              {error}
+            </div>
+          )}
+
+          <div className="form-actions">
+            <button type="submit" className="btn-primary" disabled={loading}>
+              {loading ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+      )}
+
       {loading ? (
         <div className="loading-state">Loading inventory...</div>
       ) : error ? (
@@ -94,10 +309,11 @@ export default function InventoryMonitoring() {
                 <th>Reorder Point</th>
                 <th>Unit</th>
                 <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {products.map((p) => {
+              {paginatedProducts.map((p) => {
                 const stock = parseInt(p.stock_quantity) || 0;
                 const reorder = parseInt(p.reorder_point) || 10;
                 const isLow = stock <= reorder;
@@ -123,11 +339,53 @@ export default function InventoryMonitoring() {
                     <td>{reorder}</td>
                     <td>{p.unit || 'piece'}</td>
                     <td><span style={statusStyle}>{status}</span></td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        style={{ marginRight: 8 }}
+                        onClick={() => startEdit(p)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' }}
+                        onClick={() => handleDelete(p)}
+                      >
+                        Delete
+                      </button>
+                    </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+
+          {products.length > pageSize && (
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 10, padding: '14px 0 18px', alignItems: 'center' }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+              >
+                Prev
+              </button>
+              <span style={{ fontWeight: 800, color: '#374151' }}>
+                Page {page} / {totalPages}
+              </span>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+              >
+                Next
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

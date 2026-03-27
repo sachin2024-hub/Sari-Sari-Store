@@ -7,6 +7,9 @@ export default function ManageUsers({ currentUser }) {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const pageSize = 15;
+  const [page, setPage] = useState(1);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -30,6 +33,7 @@ export default function ManageUsers({ currentUser }) {
       
       if (data.ok) {
         setUsers(data.users || []);
+        setPage(1);
       }
     } catch (err) {
       console.error('Error fetching users:', err);
@@ -43,38 +47,65 @@ export default function ManageUsers({ currentUser }) {
     setMessage('');
     setMessageType('');
 
-    if (formData.password !== formData.confirmPassword) {
-      setMessage('Passwords do not match');
-      setMessageType('error');
-      return;
-    }
+    const isEditing = !!editingUser;
+    if (!isEditing) {
+      if (formData.password !== formData.confirmPassword) {
+        setMessage('Passwords do not match');
+        setMessageType('error');
+        return;
+      }
 
-    if (formData.password.length < 4) {
-      setMessage('Password must be at least 4 characters');
-      setMessageType('error');
-      return;
+      if (formData.password.length < 4) {
+        setMessage('Password must be at least 4 characters');
+        setMessageType('error');
+        return;
+      }
+    } else {
+      // Editing: password is optional
+      const hasPassword = (formData.password || '').trim().length > 0;
+      if (hasPassword) {
+        if (formData.password !== formData.confirmPassword) {
+          setMessage('Passwords do not match');
+          setMessageType('error');
+          return;
+        }
+        if (formData.password.length < 4) {
+          setMessage('Password must be at least 4 characters');
+          setMessageType('error');
+          return;
+        }
+      }
     }
 
     try {
       setLoading(true);
-      const response = await fetch(`${API_URL}/api/users`, {
-        method: 'POST',
+      const payload = {
+        name: formData.name,
+        email: formData.email,
+        role: formData.role,
+        phone_number: formData.phone_number || null
+      };
+      if (!isEditing || (formData.password || '').trim().length > 0) {
+        payload.password = formData.password;
+      }
+
+      const url = isEditing
+        ? `${API_URL}/api/users/${editingUser.id}`
+        : `${API_URL}/api/users`;
+      const method = isEditing ? 'PUT' : 'POST';
+
+      const response = await fetch(url, {
+        method,
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          password: formData.password,
-          role: formData.role,
-          phone_number: formData.phone_number
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await response.json();
 
       if (data.ok) {
-        setMessage('User created successfully!');
+        setMessage(isEditing ? 'User updated successfully!' : 'User created successfully!');
         setMessageType('success');
         setFormData({
           name: '',
@@ -84,10 +115,11 @@ export default function ManageUsers({ currentUser }) {
           role: 'cashier',
           phone_number: ''
         });
+        setEditingUser(null);
         setShowForm(false);
         fetchUsers();
       } else {
-        setMessage(data.message || 'Failed to create user');
+        setMessage(data.message || (isEditing ? 'Failed to update user' : 'Failed to create user'));
         setMessageType('error');
       }
     } catch (error) {
@@ -99,14 +131,83 @@ export default function ManageUsers({ currentUser }) {
     }
   };
 
+  const startCreate = () => {
+    setEditingUser(null);
+    setFormData({
+      name: '',
+      email: '',
+      password: '',
+      confirmPassword: '',
+      role: 'cashier',
+      phone_number: ''
+    });
+    setShowForm(true);
+  };
+
+  const startEdit = (user) => {
+    setEditingUser(user);
+    setFormData({
+      name: user.name || '',
+      email: user.email || '',
+      password: '',
+      confirmPassword: '',
+      role: user.role || 'cashier',
+      phone_number: user.phone_number || ''
+    });
+    setShowForm(true);
+  };
+
+  const handleCancel = () => {
+    setEditingUser(null);
+    setShowForm(false);
+  };
+
+  const handleDelete = async (user) => {
+    const confirmed = window.confirm(`Are you sure you want to delete "${user.name}"?`);
+    if (!confirmed) return;
+
+    try {
+      setLoading(true);
+      setMessage('');
+      setMessageType('');
+
+      const response = await fetch(`${API_URL}/api/users/${user.id}`, {
+        method: 'DELETE'
+      });
+
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (e) {
+        // ignore non-json
+      }
+
+      if (response.ok && data.ok !== false) {
+        setMessage(data.message || 'User deleted successfully.');
+        setMessageType('success');
+        fetchUsers();
+      } else {
+        setMessage((data && data.message) || 'Failed to delete user');
+        setMessageType('error');
+      }
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      setMessage('Unable to delete user. Please check if backend is running.');
+      setMessageType('error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const otherUsersAll = users.filter((u) => !currentUser?.id || u.id !== currentUser.id);
+  const totalPages = Math.max(1, Math.ceil(otherUsersAll.length / pageSize));
+  const paginatedOtherUsers = otherUsersAll.slice((page - 1) * pageSize, page * pageSize);
+
   return (
     <div className="manage-section">
       <div className="section-header">
         <h3>User Management</h3>
-        <button 
-          className="btn-primary" 
-          onClick={() => setShowForm(!showForm)}
-        >
+        <button className="btn-primary" onClick={showForm ? handleCancel : startCreate}>
           {showForm ? '✕ Cancel' : '+ Add New User'}
         </button>
       </div>
@@ -144,7 +245,7 @@ export default function ManageUsers({ currentUser }) {
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 placeholder="Enter password"
-                required
+                required={!editingUser}
               />
             </div>
             <div className="form-group">
@@ -154,7 +255,7 @@ export default function ManageUsers({ currentUser }) {
                 value={formData.confirmPassword}
                 onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                 placeholder="Confirm password"
-                required
+                required={!editingUser}
               />
             </div>
           </div>
@@ -190,7 +291,7 @@ export default function ManageUsers({ currentUser }) {
 
           <div className="form-actions">
             <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? 'Creating...' : 'Create User'}
+              {loading ? (editingUser ? 'Saving...' : 'Creating...') : (editingUser ? 'Save Changes' : 'Create User')}
             </button>
           </div>
         </form>
@@ -205,45 +306,84 @@ export default function ManageUsers({ currentUser }) {
               <th>Role</th>
               <th>Phone</th>
               <th>Status</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading && users.length === 0 ? (
               <tr>
-                <td colSpan="5" className="loading-cell">Loading users...</td>
+                <td colSpan="6" className="loading-cell">Loading users...</td>
               </tr>
             ) : users.length === 0 ? (
               <tr>
-                <td colSpan="5" className="empty-cell">No users found</td>
+                <td colSpan="6" className="empty-cell">No users found</td>
               </tr>
-            ) : (() => {
-              const otherUsers = users.filter((u) => !currentUser?.id || u.id !== currentUser.id);
-              if (otherUsers.length === 0) {
-                return (
-                  <tr>
-                    <td colSpan="5" className="empty-cell">No other users. Add new users above.</td>
-                  </tr>
-                );
-              }
-              return otherUsers.map((u) => (
-                  <tr key={u.id}>
-                    <td>{u.name}</td>
-                    <td>{u.email}</td>
-                    <td>
-                      <span className={`role-badge ${u.role}`}>
-                        {u.role === 'admin' ? '👑 Admin' : '💼 Cashier'}
-                      </span>
-                    </td>
-                    <td>{u.phone_number || 'N/A'}</td>
-                    <td>
-                      <span className="status-badge active">Active</span>
-                    </td>
-                  </tr>
-                ));
-            })()}
+            ) : paginatedOtherUsers.length === 0 ? (
+              <tr>
+                <td colSpan="6" className="empty-cell">No other users. Add new users above.</td>
+              </tr>
+            ) : (
+              paginatedOtherUsers.map((u) => (
+                <tr key={u.id}>
+                  <td>{u.name}</td>
+                  <td>{u.email}</td>
+                  <td>
+                    <span className={`role-badge ${u.role}`}>
+                      {u.role === 'admin' ? '👑 Admin' : '💼 Cashier'}
+                    </span>
+                  </td>
+                  <td>{u.phone_number || 'N/A'}</td>
+                  <td>
+                    <span className="status-badge active">Active</span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ marginRight: 8 }}
+                      onClick={() => startEdit(u)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' }}
+                      onClick={() => handleDelete(u)}
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
+
+      {otherUsersAll.length > pageSize && (
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 16, alignItems: 'center' }}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page === 1}
+          >
+            Prev
+          </button>
+          <span style={{ fontWeight: 800, color: '#374151' }}>
+            Page {page} / {totalPages}
+          </span>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page === totalPages}
+          >
+            Next
+          </button>
+        </div>
+      )}
     </div>
   );
 }
