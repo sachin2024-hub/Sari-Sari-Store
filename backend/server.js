@@ -124,6 +124,115 @@ app.post("/api/users", async (req, res) => {
   }
 });
 
+// Update existing user
+app.put("/api/users/:id", async (req, res) => {
+  const { id } = req.params;
+  const { name, email, password, role, phone_number } = req.body;
+
+  if (!name || !email || !role) {
+    return res.status(400).json({ ok: false, message: "Name, email, and role are required" });
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    return res.status(400).json({ ok: false, message: "Invalid email format" });
+  }
+
+  if (password !== undefined && password !== null && String(password).length > 0 && String(password).length < 4) {
+    return res.status(400).json({ ok: false, message: "Password must be at least 4 characters" });
+  }
+
+  try {
+    // Check if email already exists for another user
+    const { data: existingUser } = await supabase
+      .from('users')
+      .select('id')
+      .eq('email', email)
+      .neq('id', id)
+      .maybeSingle();
+
+    if (existingUser) {
+      return res.status(400).json({ ok: false, message: "Email already registered" });
+    }
+
+    const userData = {
+      name,
+      email,
+      role,
+    };
+
+    if (phone_number) {
+      userData.phone_number = phone_number;
+    } else {
+      userData.phone_number = null;
+    }
+
+    if (password !== undefined && password !== null && String(password).length > 0) {
+      userData.password = password;
+    }
+
+    const { data, error } = await supabase
+      .from('users')
+      .update(userData)
+      .eq('id', id)
+      .select('id, name, email, role, phone_number');
+
+    if (error) {
+      console.error("Error updating user:", error);
+      if (error.code === 'PGRST116' || error.message?.includes('relation') || error.message?.includes('does not exist')) {
+        return res.status(500).json({
+          ok: false,
+          message: "Users table not found. Please create the tables in Supabase."
+        });
+      }
+
+      return res.status(500).json({ ok: false, message: error.message || 'Failed to update user' });
+    }
+
+    if (!data || data.length === 0) {
+      return res.status(404).json({ ok: false, message: "User not found" });
+    }
+
+    return res.status(200).json({ ok: true, user: data[0] });
+  } catch (error) {
+    console.error("Error:", error);
+    return res.status(500).json({ ok: false, message: "Server error" });
+  }
+});
+
+// Delete user
+app.delete("/api/users/:id", async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const { error, count } = await supabase
+      .from('users')
+      .delete({ count: 'exact' })
+      .eq('id', id);
+
+    if (error) {
+      console.error("Error deleting user:", error);
+      if (error.code === 'PGRST116' || error.message?.includes('relation') || error.message?.includes('does not exist')) {
+        return res.status(500).json({
+          ok: false,
+          message: "Users table not found. Please create the tables in Supabase."
+        });
+      }
+
+      return res.status(500).json({ ok: false, message: error.message || "Failed to delete user" });
+    }
+
+    if (count === 0) {
+      return res.status(404).json({ ok: false, message: "User not found" });
+    }
+
+    return res.status(200).json({ ok: true, message: "User deleted successfully" });
+  } catch (error) {
+    console.error("Error:", error);
+    return res.status(500).json({ ok: false, message: "Server error" });
+  }
+});
+
 app.post("/login", async (req, res) => {
   const { email, password } = req.body;
 
@@ -512,6 +621,85 @@ app.post("/api/customers", async (req, res) => {
 
     console.log("✅ Customer created:", data[0].name);
     return res.status(200).json({ ok: true, customer: data[0] });
+  } catch (error) {
+    console.error("Error:", error);
+    return res.status(500).json({ ok: false, message: "Server error" });
+  }
+});
+
+// Update existing customer
+app.put("/api/customers/:id", async (req, res) => {
+  const { id } = req.params;
+  const { name, phone_number, address, email } = req.body;
+
+  if (!name) {
+    return res.status(400).json({ ok: false, message: "Name is required" });
+  }
+
+  try {
+    const customerData = {
+      name,
+      phone_number: phone_number || null,
+      address: address || null,
+      email: email || null,
+    };
+
+    const { data, error } = await supabase
+      .from('customers')
+      .update(customerData)
+      .eq('id', id)
+      .select('*');
+
+    if (error) {
+      console.error("Error updating customer:", error);
+      if (error.code === 'PGRST116' || error.message?.includes('relation') || error.message?.includes('does not exist')) {
+        return res.status(500).json({
+          ok: false,
+          message: "Customers table not found. Please run CREATE_TABLES.sql in Supabase."
+        });
+      }
+
+      return res.status(500).json({ ok: false, message: error.message || "Failed to update customer" });
+    }
+
+    if (!data || data.length === 0) {
+      return res.status(404).json({ ok: false, message: "Customer not found" });
+    }
+
+    return res.status(200).json({ ok: true, customer: data[0] });
+  } catch (error) {
+    console.error("Error:", error);
+    return res.status(500).json({ ok: false, message: "Server error" });
+  }
+});
+
+// Delete customer
+app.delete("/api/customers/:id", async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const { error, count } = await supabase
+      .from('customers')
+      .delete({ count: 'exact' })
+      .eq('id', id);
+
+    if (error) {
+      console.error("Error deleting customer:", error);
+      if (error.code === 'PGRST116' || error.message?.includes('relation') || error.message?.includes('does not exist')) {
+        return res.status(500).json({
+          ok: false,
+          message: "Customers table not found. Please run CREATE_TABLES.sql in Supabase."
+        });
+      }
+
+      return res.status(500).json({ ok: false, message: error.message || "Failed to delete customer" });
+    }
+
+    if (count === 0) {
+      return res.status(404).json({ ok: false, message: "Customer not found" });
+    }
+
+    return res.status(200).json({ ok: true, message: "Customer deleted successfully" });
   } catch (error) {
     console.error("Error:", error);
     return res.status(500).json({ ok: false, message: "Server error" });
