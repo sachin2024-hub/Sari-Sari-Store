@@ -49,21 +49,30 @@ export default function LandingPage({ onOpenLogin }) {
       <main className="landing-simple-main">
         <section className="landing-hero landing-hero-simple" aria-label="Hero section">
           <div className="landing-container landing-hero-simple-inner">
-            <div className="landing-hero-center">
-              <div className="landing-hero-badge" aria-hidden="true">
-                Modern • Inventory • Reports
+            <div className="landing-hero-row">
+              <div className="landing-hero-art" aria-hidden="true">
+                <img
+                  className="landing-hero-art-img"
+                  src="/sari_sari.jpg"
+                  alt=""
+                />
               </div>
-              <h1 className="landing-hero-title landing-hero-title-simple">Sari-Sari Store</h1>
-              <p className="landing-hero-subtitle landing-hero-subtitle-simple">
-                Inventory System • Manage your store inventory, track sales, and serve customers efficiently.
-              </p>
-              <button
-                type="button"
-                className="landing-btn landing-btn-primary landing-login-cta"
-                onClick={onOpenLogin}
-              >
-                Login
-              </button>
+              <div className="landing-hero-center landing-hero-copy">
+                <div className="landing-hero-badge" aria-hidden="true">
+                  Modern • Inventory • Reports
+                </div>
+                <h1 className="landing-hero-title landing-hero-title-simple">Sari-Sari Store</h1>
+                <p className="landing-hero-subtitle landing-hero-subtitle-simple">
+                  Inventory System • Manage your store inventory, track sales, and serve customers efficiently.
+                </p>
+                <button
+                  type="button"
+                  className="landing-btn landing-btn-primary landing-login-cta"
+                  onClick={onOpenLogin}
+                >
+                  Login
+                </button>
+              </div>
             </div>
           </div>
         </section>
