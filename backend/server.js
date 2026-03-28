@@ -1,6 +1,49 @@
 import express from "express";
 import cors from "cors";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import { createClient } from "@supabase/supabase-js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SETTINGS_FILE = path.join(__dirname, "data", "app-settings.json");
+
+const DEFAULT_APP_SETTINGS = {
+  language: "Cebuano",
+  timezone: "GMT+8 (Philippines)",
+  store_name: "Sari-Sari Store",
+  store_address: "123 Barangay St, Example City",
+  low_stock_alert: true,
+  new_order_alert: true,
+  new_user_alert: false,
+};
+
+function normalizeAppSettings(row) {
+  const r = row && typeof row === "object" ? row : {};
+  return {
+    language: String(r.language || DEFAULT_APP_SETTINGS.language),
+    timezone: String(r.timezone || DEFAULT_APP_SETTINGS.timezone),
+    store_name: String(r.store_name || DEFAULT_APP_SETTINGS.store_name).trim() || DEFAULT_APP_SETTINGS.store_name,
+    store_address: String(r.store_address || DEFAULT_APP_SETTINGS.store_address).trim() || DEFAULT_APP_SETTINGS.store_address,
+    low_stock_alert: r.low_stock_alert === true || r.low_stock_alert === "true",
+    new_order_alert: r.new_order_alert === true || r.new_order_alert === "true",
+    new_user_alert: r.new_user_alert === true || r.new_user_alert === "true",
+  };
+}
+
+function readSettingsFromFile() {
+  try {
+    const raw = fs.readFileSync(SETTINGS_FILE, "utf8");
+    return normalizeAppSettings(JSON.parse(raw));
+  } catch {
+    return normalizeAppSettings({});
+  }
+}
+
+function writeSettingsToFile(settings) {
+  fs.mkdirSync(path.dirname(SETTINGS_FILE), { recursive: true });
+  fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2), "utf8");
+}
 
 const app = express();
 
@@ -518,6 +561,97 @@ app.post("/api/customers", async (req, res) => {
   }
 });
 
+// Update existing customer
+app.put("/api/customers/:id", async (req, res) => {
+  const { id } = req.params;
+  const { name, phone_number, address, email } = req.body;
+
+  if (!name) {
+    return res.status(400).json({ ok: false, message: "Name is required" });
+  }
+
+  try {
+    const customerData = {
+      name,
+      phone_number: phone_number || null,
+      address: address || null,
+      email: email || null
+    };
+
+    const { data, error } = await supabase
+      .from('customers')
+      .update(customerData)
+      .eq('id', id)
+      .select('*');
+
+    if (error) {
+      console.error("Error updating customer:", error);
+      if (
+        error.code === 'PGRST116' ||
+        (typeof error.message === 'string' &&
+          (error.message.includes('relation "customers" does not exist') ||
+           error.message.includes('relation public.customers does not exist')))
+      ) {
+        return res.status(500).json({
+          ok: false,
+          message: "Customers table not found. Please run CREATE_TABLES.sql in Supabase to create the tables."
+        });
+      }
+
+      return res.status(500).json({ ok: false, message: error.message || 'Failed to update customer' });
+    }
+
+    if (!data || data.length === 0) {
+      return res.status(404).json({ ok: false, message: "Customer not found" });
+    }
+
+    const updated = Array.isArray(data) ? data[0] : data;
+    console.log("✅ Customer updated:", updated.name || updated.id);
+    return res.status(200).json({ ok: true, customer: updated });
+  } catch (error) {
+    console.error("Error:", error);
+    return res.status(500).json({ ok: false, message: "Server error" });
+  }
+});
+
+// Delete customer
+app.delete("/api/customers/:id", async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const { error, count } = await supabase
+      .from('customers')
+      .delete({ count: 'exact' })
+      .eq('id', id);
+
+    if (error) {
+      console.error("Error deleting customer:", error);
+      if (
+        error.code === 'PGRST116' ||
+        (typeof error.message === 'string' &&
+          (error.message.includes('relation \"customers\" does not exist') ||
+           error.message.includes('relation public.customers does not exist')))
+      ) {
+        return res.status(500).json({
+          ok: false,
+          message: "Customers table not found. Please run CREATE_TABLES.sql in Supabase to create the tables."
+        });
+      }
+
+      return res.status(500).json({ ok: false, message: error.message || "Failed to delete customer" });
+    }
+
+    if (count === 0) {
+      return res.status(404).json({ ok: false, message: "Customer not found" });
+    }
+
+    return res.status(200).json({ ok: true, message: "Customer deleted successfully" });
+  } catch (error) {
+    console.error("Error:", error);
+    return res.status(500).json({ ok: false, message: "Server error" });
+  }
+});
+
 // ============================================
 // SALES API ENDPOINTS
 // ============================================
@@ -688,6 +822,77 @@ app.post("/api/sales", async (req, res) => {
   } catch (error) {
     console.error("Error:", error);
     return res.status(500).json({ ok: false, message: "Server error" });
+  }
+});
+
+// ============================================
+// APP SETTINGS (admin Settings page)
+// ============================================
+
+app.get("/api/settings", async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from("app_settings")
+      .select("*")
+      .eq("id", 1)
+      .maybeSingle();
+
+    if (error) {
+      console.warn("app_settings read:", error.message);
+      const fallback = readSettingsFromFile();
+      return res.status(200).json({ ok: true, settings: fallback, source: "file" });
+    }
+
+    const settings = normalizeAppSettings({ ...DEFAULT_APP_SETTINGS, ...data });
+    return res.status(200).json({ ok: true, settings, source: data ? "database" : "defaults" });
+  } catch (error) {
+    console.error("Error:", error);
+    return res.status(500).json({ ok: false, message: "Server error" });
+  }
+});
+
+app.put("/api/settings", async (req, res) => {
+  const { language, timezone, store_name, store_address, low_stock_alert, new_order_alert, new_user_alert } = req.body || {};
+
+  if (!String(store_name || "").trim() || !String(store_address || "").trim()) {
+    return res.status(400).json({ ok: false, message: "Store name and address are required" });
+  }
+
+  const settings = normalizeAppSettings({
+    language,
+    timezone,
+    store_name,
+    store_address,
+    low_stock_alert,
+    new_order_alert,
+    new_user_alert,
+  });
+
+  const row = {
+    id: 1,
+    ...settings,
+    updated_at: new Date().toISOString(),
+  };
+
+  try {
+    const { error } = await supabase.from("app_settings").upsert(row, { onConflict: "id" });
+
+    if (error) {
+      console.warn("app_settings upsert:", error.message);
+      writeSettingsToFile(settings);
+      return res.status(200).json({
+        ok: true,
+        settings,
+        source: "file",
+        message: "Saved locally on server. Run backend/sql/app_settings.sql in Supabase to sync to the database.",
+      });
+    }
+
+    return res.status(200).json({ ok: true, settings, source: "database" });
+  } catch (error) {
+    console.error("Error:", error);
+    writeSettingsToFile(settings);
+    return res.status(200).json({ ok: true, settings, source: "file" });
   }
 });
 

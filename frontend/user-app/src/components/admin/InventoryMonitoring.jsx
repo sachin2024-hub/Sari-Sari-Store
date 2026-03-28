@@ -4,6 +4,7 @@ import '../../styles/admin/ManageProducts.css';
 
 export default function InventoryMonitoring() {
   const [products, setProducts] = useState([]);
+  const [lowStockAlertEnabled, setLowStockAlertEnabled] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -24,6 +25,24 @@ export default function InventoryMonitoring() {
 
   useEffect(() => {
     fetchProducts();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/settings`);
+        const data = await res.json();
+        if (!cancelled && data.ok && data.settings) {
+          setLowStockAlertEnabled(Boolean(data.settings.low_stock_alert));
+        }
+      } catch {
+        /* keep default */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const fetchProducts = async () => {
@@ -177,7 +196,7 @@ export default function InventoryMonitoring() {
         </div>
       </div>
 
-      {lowStock.length > 0 && (
+      {lowStock.length > 0 && lowStockAlertEnabled && (
         <div style={{ marginBottom: 24, padding: 16, background: '#fef3c7', border: '1px solid #fde68a', borderRadius: 12 }}>
           <h4 style={{ margin: '0 0 8px 0', color: '#92400e' }}>Low Stock Alert</h4>
           <p style={{ margin: 0, fontSize: 14, color: '#92400e' }}>

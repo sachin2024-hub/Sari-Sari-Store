@@ -110,6 +110,8 @@ export default function ManageCustomers() {
   };
 
   const startCreate = () => {
+    setMessage('');
+    setMessageType('');
     setEditingCustomer(null);
     setFormData({
       name: '',
@@ -121,6 +123,8 @@ export default function ManageCustomers() {
   };
 
   const startEdit = (customer) => {
+    setMessage('');
+    setMessageType('');
     setEditingCustomer(customer);
     setFormData({
       name: customer.name || '',
@@ -184,6 +188,12 @@ export default function ManageCustomers() {
           {showForm ? '✕ Cancel' : '+ Add New Customer'}
         </button>
       </div>
+
+      {message && !showForm && (
+        <div className={`form-message ${messageType}`} style={{ marginBottom: 16 }}>
+          {messageType === 'success' ? '✓' : '✕'} {message}
+        </div>
+      )}
 
       {showForm && (
         <form className="customer-form" onSubmit={handleSubmit}>
@@ -288,8 +298,7 @@ export default function ManageCustomers() {
                     </button>
                     <button
                       type="button"
-                      className="btn-secondary"
-                      style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' }}
+                      className="btn-danger"
                       onClick={() => handleDelete(customer)}
                     >
                       Delete
