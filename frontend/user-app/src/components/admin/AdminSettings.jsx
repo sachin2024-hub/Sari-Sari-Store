@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import { API_URL } from '../../utils/constants.js';
+import '../../styles/admin/AdminDashboard.css';
 
 export default function AdminSettings({ user }) {
   const [language, setLanguage] = useState('Cebuano');

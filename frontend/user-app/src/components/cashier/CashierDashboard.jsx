@@ -5,6 +5,7 @@ import ViewProducts from './ViewProducts.jsx'
 import ViewSoldOut from './ViewSoldOut.jsx'
 import ViewCustomers from './ViewCustomers.jsx'
 import ViewDiscount from './ViewDiscount.jsx'
+import AdminSettings from '../admin/AdminSettings.jsx'
 
 export default function CashierDashboard({ user, onLogout }) {
   const [activeMenu, setActiveMenu] = useState('new-sale');
@@ -15,6 +16,7 @@ export default function CashierDashboard({ user, onLogout }) {
     { id: 'products', label: 'View Products (Read-Only)', icon: '📦' },
     { id: 'discount', label: 'View Discount Applied', icon: '💸' },
     { id: 'customers', label: 'View Customers', icon: '👥' },
+    { id: 'settings', label: 'Settings', icon: '⚙️' },
   ];
 
   const renderContent = () => {
@@ -27,6 +29,8 @@ export default function CashierDashboard({ user, onLogout }) {
         return <ViewDiscount />;
       case 'customers':
         return <ViewCustomers />;
+      case 'settings':
+        return <AdminSettings user={user} />;
       default:
         return <NewSale />;
     }
