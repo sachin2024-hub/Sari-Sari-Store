@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { API_URL } from "../../utils/constants.js";
+import { t } from "../../i18n/appStrings.js";
 
-export default function ViewProducts() {
+export default function ViewProducts({ language = 'English' }) {
+  const tr = (key) => t(key, language);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -33,8 +35,8 @@ export default function ViewProducts() {
   return (
     <div className="manage-section">
       <div className="section-header">
-        <h3>View Products (Read Only)</h3>
-        <span className="read-only-badge">View Only</span>
+        <h3>{tr('nav_view_products_readonly')}</h3>
+        <span className="read-only-badge">{tr('cashier_view_only')}</span>
       </div>
 
       {loading ? (

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { API_URL } from "../../utils/constants.js";
+import { t } from "../../i18n/appStrings.js";
 
-export default function NewSale({ user }) {
+export default function NewSale({ user, language = 'English' }) {
+  const tr = (key) => t(key, language);
   const [products, setProducts] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [selectedProductId, setSelectedProductId] = useState("");
@@ -181,14 +183,14 @@ export default function NewSale({ user }) {
   return (
     <div className="manage-section">
       <div className="section-header">
-        <h3>New Sale / Transaction</h3>
+        <h3>{tr('cashier_new_sale_title')}</h3>
       </div>
 
       {/* Product selection */}
       <div className="info-card">
         <div className="info-icon">🛒</div>
         <div className="info-content">
-          <h4>Select Products</h4>
+          <h4>{tr('cashier_select_products')}</h4>
           <p>
             Choose products, set quantity, and the system will auto-calculate
             your total. When the subtotal reaches ₱5,000 or more, you can choose
@@ -199,7 +201,7 @@ export default function NewSale({ user }) {
 
       <div className="form-row">
         <div className="form-group">
-          <label className="form-label">Product</label>
+          <label className="form-label">{tr('cashier_product_label')}</label>
           <select
             className="form-input"
             value={selectedProductId}
@@ -214,7 +216,7 @@ export default function NewSale({ user }) {
           </select>
         </div>
         <div className="form-group">
-          <label className="form-label">Quantity</label>
+          <label className="form-label">{tr('cashier_quantity_label')}</label>
           <input
             type="number"
             className="form-input"
@@ -229,7 +231,7 @@ export default function NewSale({ user }) {
             className="btn-primary"
             onClick={handleAddToCart}
           >
-            Add to Cart
+            {tr('cashier_add_to_cart')}
           </button>
         </div>
       </div>
@@ -238,7 +240,7 @@ export default function NewSale({ user }) {
       <div className="products-table-container" style={{ marginTop: 16 }}>
         {cart.length === 0 ? (
           <div className="empty-state">
-            No items in cart. Add products above.
+            {tr('cashier_cart_empty')}
           </div>
         ) : (
           <table className="data-table">
@@ -264,7 +266,7 @@ export default function NewSale({ user }) {
                       className="btn-secondary"
                       onClick={() => handleRemoveFromCart(item.id)}
                     >
-                      Remove
+                      {tr('cashier_remove')}
                     </button>
                   </td>
                 </tr>
@@ -278,7 +280,7 @@ export default function NewSale({ user }) {
       <div className="info-card" style={{ marginTop: 24 }}>
         <div className="info-icon">👥</div>
         <div className="info-content">
-          <h4>Customer Input / Select Customer</h4>
+          <h4>{tr('cashier_customer_input_title')}</h4>
           <p>
             Select an existing customer or register a new one for this
             transaction.
@@ -288,7 +290,7 @@ export default function NewSale({ user }) {
 
       <div className="form-row">
         <div className="form-group">
-          <label className="form-label">Returning Customer</label>
+          <label className="form-label">{tr('cashier_returning_customer')}</label>
           <select
             className="form-input"
             value={selectedCustomerId}
@@ -303,7 +305,7 @@ export default function NewSale({ user }) {
           </select>
         </div>
         <div className="form-group">
-          <label className="form-label">New Customer Name</label>
+          <label className="form-label">{tr('cashier_new_customer_name')}</label>
           <input
             className="form-input"
             type="text"
@@ -313,7 +315,7 @@ export default function NewSale({ user }) {
           />
         </div>
         <div className="form-group">
-          <label className="form-label">New Customer Contact</label>
+          <label className="form-label">{tr('cashier_new_customer_contact')}</label>
           <input
             className="form-input"
             type="text"
@@ -328,7 +330,7 @@ export default function NewSale({ user }) {
       <div className="info-card warning" style={{ marginTop: 24 }}>
         <div className="info-icon">💸</div>
         <div className="info-content">
-          <h4>View Discount Applied</h4>
+          <h4>{tr('cashier_discount_title')}</h4>
           <p>
             The system automatically applies a <strong>30% discount</strong>{" "}
             when the subtotal reaches <strong>₱5,000</strong> or more.
@@ -360,7 +362,7 @@ export default function NewSale({ user }) {
           onClick={handleCheckout}
           disabled={loading}
         >
-          {loading ? "Processing..." : "Confirm & Checkout"}
+          {loading ? tr('cashier_processing') : tr('cashier_confirm_checkout')}
         </button>
       </div>
 

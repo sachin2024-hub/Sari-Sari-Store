@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { API_URL } from "../../utils/constants.js";
+import { t } from "../../i18n/appStrings.js";
 
-export default function ViewDiscount() {
+export default function ViewDiscount({ language = 'English' }) {
+  const tr = (key) => t(key, language);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -36,7 +38,7 @@ export default function ViewDiscount() {
   return (
     <div className="manage-section">
       <div className="section-header">
-        <h3>View Discount Applied</h3>
+        <h3>{tr('nav_view_discount_applied')}</h3>
       </div>
 
       <div className="info-card warning">

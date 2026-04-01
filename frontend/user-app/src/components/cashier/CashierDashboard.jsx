@@ -6,31 +6,33 @@ import ViewSoldOut from './ViewSoldOut.jsx'
 import ViewCustomers from './ViewCustomers.jsx'
 import ViewDiscount from './ViewDiscount.jsx'
 import AdminSettings from '../admin/AdminSettings.jsx'
+import { t } from '../../i18n/appStrings.js'
 
-export default function CashierDashboard({ user, onLogout }) {
+export default function CashierDashboard({ user, onLogout, language = 'English', onLanguageChange }) {
   const [activeMenu, setActiveMenu] = useState('new-sale');
   const [collapsed, setCollapsed] = useState(false);
+  const tr = (key) => t(key, language);
 
   const menuItems = [
-    { id: 'new-sale', label: 'New Sale / Transaction', icon: '🛒' },
-    { id: 'products', label: 'View Products (Read-Only)', icon: '📦' },
-    { id: 'discount', label: 'View Discount Applied', icon: '💸' },
-    { id: 'customers', label: 'View Customers', icon: '👥' },
-    { id: 'settings', label: 'Settings', icon: '⚙️' },
+    { id: 'new-sale', label: tr('nav_new_sale'), icon: '🛒' },
+    { id: 'products', label: tr('nav_view_products_readonly'), icon: '📦' },
+    { id: 'discount', label: tr('nav_view_discount_applied'), icon: '💸' },
+    { id: 'customers', label: tr('nav_view_customers'), icon: '👥' },
+    { id: 'settings', label: tr('nav_settings'), icon: '⚙️' },
   ];
 
   const renderContent = () => {
     switch (activeMenu) {
       case 'new-sale':
-        return <NewSale user={user} />;
+        return <NewSale user={user} language={language} />;
       case 'products':
-        return <ViewProducts />;
+        return <ViewProducts language={language} />;
       case 'discount':
-        return <ViewDiscount />;
+        return <ViewDiscount language={language} />;
       case 'customers':
-        return <ViewCustomers />;
+        return <ViewCustomers language={language} />;
       case 'settings':
-        return <AdminSettings user={user} />;
+        return <AdminSettings user={user} onLanguageChange={onLanguageChange} />;
       default:
         return <NewSale />;
     }
@@ -55,7 +57,7 @@ export default function CashierDashboard({ user, onLogout }) {
           </div>
           <div className="user-details">
             <p className="user-name">{user?.name || 'Cashier'}</p>
-            <p className="user-role">Cashier</p>
+            <p className="user-role">{tr('role_cashier')}</p>
           </div>
         </div>
 
@@ -75,7 +77,7 @@ export default function CashierDashboard({ user, onLogout }) {
         <div className="sidebar-footer">
           <button className="logout-btn" onClick={onLogout}>
             <span className="logout-icon">🚪</span>
-            <span>Logout</span>
+            <span>{tr('nav_logout')}</span>
           </button>
         </div>
       </div>
@@ -98,7 +100,7 @@ export default function CashierDashboard({ user, onLogout }) {
             {menuItems.find(item => item.id === activeMenu)?.label}
           </h2>
           <div className="header-actions">
-            <span className="welcome-text">Welcome, {user?.name || 'Cashier'}!</span>
+            <span className="welcome-text">{tr('welcome_user')}, {user?.name || 'Cashier'}!</span>
           </div>
         </div>
 

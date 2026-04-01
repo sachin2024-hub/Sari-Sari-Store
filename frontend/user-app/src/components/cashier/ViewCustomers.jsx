@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { API_URL } from "../../utils/constants.js";
+import { t } from "../../i18n/appStrings.js";
 
-export default function ViewCustomers() {
+export default function ViewCustomers({ language = 'English' }) {
+  const tr = (key) => t(key, language);
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -33,8 +35,8 @@ export default function ViewCustomers() {
   return (
     <div className="manage-section">
       <div className="section-header">
-        <h3>View Customers (Read Only)</h3>
-        <span className="read-only-badge">View Only</span>
+        <h3>{tr('nav_view_customers')} (Read Only)</h3>
+        <span className="read-only-badge">{tr('cashier_view_only')}</span>
         <button
           type="button"
           className="btn-secondary"
@@ -42,7 +44,7 @@ export default function ViewCustomers() {
           disabled={loading}
           style={{ marginLeft: "auto" }}
         >
-          Refresh
+          {tr('cashier_refresh')}
         </button>
       </div>
 
