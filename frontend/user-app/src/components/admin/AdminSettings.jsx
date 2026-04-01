@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect, useCallback } from 'react';
 import { API_URL } from '../../utils/constants.js';
 import '../../styles/admin/AdminDashboard.css';
 import { t } from '../../i18n/appStrings.js';
+import { getLanguagePref, setLanguagePref } from '../../i18n/languagePrefs.js';
 
 export default function AdminSettings({ user, onLanguageChange }) {
   const [language, setLanguage] = useState('Cebuano');
@@ -41,6 +42,9 @@ export default function AdminSettings({ user, onLanguageChange }) {
         if (cancelled) return;
         if (data.ok && data.settings) {
           applySettings(data.settings);
+          const preferredLanguage = getLanguagePref(user, data.settings.language || 'English');
+          setLanguage(preferredLanguage);
+          onLanguageChange?.(preferredLanguage);
         } else {
           setMessage(data.message || 'Could not load settings');
           setMessageType('error');
@@ -59,7 +63,7 @@ export default function AdminSettings({ user, onLanguageChange }) {
     return () => {
       cancelled = true;
     };
-  }, [applySettings]);
+  }, [applySettings, onLanguageChange, user]);
 
   const canSave = useMemo(() => {
     return Boolean(language && timezone && storeName.trim().length > 0 && storeAddress.trim().length > 0);
@@ -77,6 +81,10 @@ export default function AdminSettings({ user, onLanguageChange }) {
       setMessageType('error');
       return;
     }
+
+    // Language preference is per-user (local), not shared globally.
+    setLanguagePref(user, language);
+    onLanguageChange?.(language);
 
     try {
       setSaving(true);
@@ -104,9 +112,7 @@ export default function AdminSettings({ user, onLanguageChange }) {
 
       if (data.ok && data.settings) {
         applySettings(data.settings);
-        onLanguageChange?.(data.settings.language || language);
       }
-
       if (data.source === 'file' && data.message) {
         setMessage(`${tr('settings_saved_prefix')} ${data.message}`);
         setMessageType('success');

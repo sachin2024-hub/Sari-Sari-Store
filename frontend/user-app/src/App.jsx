@@ -3,7 +3,7 @@ import LandingPage from './components/LandingPage.jsx'
 import LoginSidePanel from './components/LoginSidePanel.jsx'
 import AdminDashboard from './components/admin/AdminDashboard.jsx'
 import CashierDashboard from './components/cashier/CashierDashboard.jsx'
-import { SUPPORTED_LANGUAGES } from './i18n/appStrings.js'
+import { getLanguagePref } from './i18n/languagePrefs.js'
 
 const API_URL = 'http://localhost:5000';
 
@@ -12,25 +12,11 @@ export default function App() {
   const [showLoginPanel, setShowLoginPanel] = useState(false);
   const [hasAdmin, setHasAdmin] = useState(false);
   const [checkingAdmin, setCheckingAdmin] = useState(true);
-  const [appLanguage, setAppLanguage] = useState('English');
+  const [appLanguage, setAppLanguage] = useState(() => getLanguagePref(null, 'English'));
 
   useEffect(() => {
     checkAdminExists();
-    syncAppLanguage();
   }, []);
-
-  const syncAppLanguage = async () => {
-    try {
-      const response = await fetch(`${API_URL}/api/settings`);
-      const data = await response.json();
-      const nextLang = data?.settings?.language;
-      if (SUPPORTED_LANGUAGES.includes(nextLang)) {
-        setAppLanguage(nextLang);
-      }
-    } catch (error) {
-      console.warn('Could not sync language from settings:', error);
-    }
-  };
 
   const checkAdminExists = async () => {
     try {
@@ -47,7 +33,10 @@ export default function App() {
 
   const handleLoginSuccess = (userData) => {
     setShowLoginPanel(false);
-    setTimeout(() => setUser(userData), 400);
+    setTimeout(() => {
+      setUser(userData);
+      setAppLanguage(getLanguagePref(userData, 'English'));
+    }, 400);
   };
 
   const handleRegisterSuccess = (userData) => {
@@ -55,12 +44,13 @@ export default function App() {
     setTimeout(() => {
       setUser(userData);
       setHasAdmin(true);
+      setAppLanguage(getLanguagePref(userData, 'English'));
     }, 400);
   };
 
   const handleLogout = () => {
     setUser(null);
-    syncAppLanguage();
+    setAppLanguage(getLanguagePref(null, 'English'));
   };
 
   // If user is logged in, show appropriate dashboard based on role
