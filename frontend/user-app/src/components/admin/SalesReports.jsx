@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { API_URL } from '../../utils/constants.js';
 import '../../styles/admin/ManageProducts.css';
+import { t } from '../../i18n/appStrings.js';
 
-export default function SalesReports() {
+export default function SalesReports({ language = 'English' }) {
+  const tr = (key) => t(key, language);
   const [period, setPeriod] = useState('monthly');
   const [sales, setSales] = useState([]);
   const [summary, setSummary] = useState({ transactionCount: 0, totalRevenue: 0, totalDiscount: 0 });
@@ -76,7 +78,7 @@ export default function SalesReports() {
   return (
     <div className="manage-section">
       <div className="section-header">
-        <h3>Sales Reports</h3>
+        <h3>{tr('sales_reports_title')}</h3>
         <div className="header-buttons" style={{ display: 'flex', gap: 8 }}>
           {['daily', 'weekly', 'monthly'].map((p) => (
             <button
@@ -85,7 +87,7 @@ export default function SalesReports() {
               className={period === p ? 'btn-primary' : 'btn-secondary'}
               onClick={() => setPeriod(p)}
             >
-              {p === 'daily' ? 'Daily' : p === 'weekly' ? 'Weekly' : 'Monthly'} Report
+              {p === 'daily' ? tr('daily_report') : p === 'weekly' ? tr('weekly_report') : tr('monthly_report')}
             </button>
           ))}
         </div>
@@ -171,7 +173,7 @@ export default function SalesReports() {
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
               >
-                Prev
+                {tr('common_prev')}
               </button>
               <span style={{ fontWeight: 800, color: '#374151' }}>
                 Page {page} / {totalPages}
@@ -182,7 +184,7 @@ export default function SalesReports() {
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
               >
-                Next
+                {tr('common_next')}
               </button>
             </div>
           )}
@@ -223,7 +225,7 @@ export default function SalesReports() {
                 className="btn-secondary"
                 onClick={() => setShowDiscountModal(false)}
               >
-                Close
+                {tr('common_cancel')}
               </button>
             </div>
             {discountBreakdown.length === 0 ? (

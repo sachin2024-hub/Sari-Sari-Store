@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { API_URL } from '../../utils/constants.js';
 import '../../styles/admin/ManageProducts.css';
+import { t } from '../../i18n/appStrings.js';
 
-export default function InventoryMonitoring() {
+export default function InventoryMonitoring({ language = 'English' }) {
+  const tr = (key) => t(key, language);
   const [products, setProducts] = useState([]);
   const [lowStockAlertEnabled, setLowStockAlertEnabled] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -165,9 +167,9 @@ export default function InventoryMonitoring() {
   return (
     <div className="manage-section">
       <div className="section-header">
-        <h3>Inventory Monitoring</h3>
+        <h3>{tr('inventory_title')}</h3>
         <button type="button" className="btn-secondary" onClick={fetchProducts} disabled={loading}>
-          Refresh Stock
+          {tr('refresh_stock')}
         </button>
       </div>
 
@@ -208,9 +210,9 @@ export default function InventoryMonitoring() {
       {showForm && editingProduct && (
         <form className="product-form" onSubmit={handleSubmit} style={{ marginBottom: 24 }}>
           <div className="section-header" style={{ marginBottom: 16 }}>
-            <h3 style={{ margin: 0, fontSize: 18 }}>Edit Product</h3>
+            <h3 style={{ margin: 0, fontSize: 18 }}>{tr('common_edit')}</h3>
             <button type="button" className="btn-secondary" onClick={handleCancel}>
-              ✕ Cancel
+              {`✕ ${tr('common_cancel')}`}
             </button>
           </div>
 
@@ -305,7 +307,7 @@ export default function InventoryMonitoring() {
 
           <div className="form-actions">
             <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? 'Saving...' : 'Save Changes'}
+              {loading ? 'Saving...' : tr('common_save_changes')}
             </button>
           </div>
         </form>
@@ -365,7 +367,7 @@ export default function InventoryMonitoring() {
                         style={{ marginRight: 8 }}
                         onClick={() => startEdit(p)}
                       >
-                        Edit
+                        {tr('common_edit')}
                       </button>
                       <button
                         type="button"
@@ -373,7 +375,7 @@ export default function InventoryMonitoring() {
                         style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' }}
                         onClick={() => handleDelete(p)}
                       >
-                        Delete
+                        {tr('common_delete')}
                       </button>
                     </td>
                   </tr>
@@ -390,7 +392,7 @@ export default function InventoryMonitoring() {
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
               >
-                Prev
+                {tr('common_prev')}
               </button>
               <span style={{ fontWeight: 800, color: '#374151' }}>
                 Page {page} / {totalPages}
@@ -401,7 +403,7 @@ export default function InventoryMonitoring() {
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
               >
-                Next
+                {tr('common_next')}
               </button>
             </div>
           )}

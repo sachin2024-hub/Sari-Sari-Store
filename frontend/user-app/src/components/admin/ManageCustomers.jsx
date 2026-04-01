@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
 import '../../styles/admin/ManageCustomers.css'
+import { t } from '../../i18n/appStrings.js'
 
 const API_URL = 'http://localhost:5000';
 
-export default function ManageCustomers() {
+export default function ManageCustomers({ language = 'English' }) {
+  const tr = (key) => t(key, language);
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -183,9 +185,9 @@ export default function ManageCustomers() {
   return (
     <div className="manage-section">
       <div className="section-header">
-        <h3>Customer Management</h3>
+        <h3>{tr('customer_mgmt_title')}</h3>
         <button className="btn-primary" onClick={showForm ? handleCancel : startCreate}>
-          {showForm ? '✕ Cancel' : '+ Add New Customer'}
+          {showForm ? `✕ ${tr('common_cancel')}` : tr('add_new_customer')}
         </button>
       </div>
 
@@ -276,7 +278,7 @@ export default function ManageCustomers() {
                 <th>Email</th>
                 <th>Address</th>
                 <th>Date Added</th>
-                <th>Actions</th>
+                <th>{tr('common_actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -294,14 +296,14 @@ export default function ManageCustomers() {
                       style={{ marginRight: 8 }}
                       onClick={() => startEdit(customer)}
                     >
-                      Edit
+                      {tr('common_edit')}
                     </button>
                     <button
                       type="button"
                       className="btn-danger"
                       onClick={() => handleDelete(customer)}
                     >
-                      Delete
+                      {tr('common_delete')}
                     </button>
                   </td>
                 </tr>
@@ -319,7 +321,7 @@ export default function ManageCustomers() {
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page === 1}
           >
-            Prev
+            {tr('common_prev')}
           </button>
           <span style={{ fontWeight: 800, color: '#374151' }}>
             Page {page} / {totalPages}
@@ -330,7 +332,7 @@ export default function ManageCustomers() {
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page === totalPages}
           >
-            Next
+            {tr('common_next')}
           </button>
         </div>
       )}

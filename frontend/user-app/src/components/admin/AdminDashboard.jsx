@@ -7,37 +7,39 @@ import InventoryMonitoring from './InventoryMonitoring.jsx'
 import SalesReports from './SalesReports.jsx'
 import AdminOverview from './AdminOverview.jsx'
 import AdminSettings from './AdminSettings.jsx'
+import { t } from '../../i18n/appStrings.js'
 
-export default function AdminDashboard({ user, onLogout }) {
+export default function AdminDashboard({ user, onLogout, language = 'English', onLanguageChange }) {
   const [activeMenu, setActiveMenu] = useState('dashboard');
   const [collapsed, setCollapsed] = useState(false);
+  const tr = (key) => t(key, language);
 
   const menuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: '📊' },
-    { id: 'products', label: 'Manage Products', icon: '📦' },
-    { id: 'customers', label: 'Manage Customers', icon: '👥' },
-    { id: 'users', label: 'Manage Users', icon: '👤' },
-    { id: 'inventory', label: 'Inventory Monitoring', icon: '📊' },
-    { id: 'reports', label: 'Sales Reports', icon: '📈' },
-    { id: 'settings', label: 'Settings', icon: '⚙️' },
+    { id: 'dashboard', label: tr('nav_dashboard'), icon: '📊' },
+    { id: 'products', label: tr('nav_manage_products'), icon: '📦' },
+    { id: 'customers', label: tr('nav_manage_customers'), icon: '👥' },
+    { id: 'users', label: tr('nav_manage_users'), icon: '👤' },
+    { id: 'inventory', label: tr('nav_inventory_monitoring'), icon: '📊' },
+    { id: 'reports', label: tr('nav_sales_reports'), icon: '📈' },
+    { id: 'settings', label: tr('nav_settings'), icon: '⚙️' },
   ];
 
   const renderContent = () => {
     switch (activeMenu) {
       case 'dashboard':
-        return <AdminOverview user={user} onNavigate={setActiveMenu} />;
+        return <AdminOverview user={user} onNavigate={setActiveMenu} language={language} />;
       case 'settings':
-        return <AdminSettings user={user} />;
+        return <AdminSettings user={user} onLanguageChange={onLanguageChange} />;
       case 'products':
-        return <ManageProducts />;
+        return <ManageProducts language={language} />;
       case 'customers':
-        return <ManageCustomers />;
+        return <ManageCustomers language={language} />;
       case 'users':
-        return <ManageUsers currentUser={user} />;
+        return <ManageUsers currentUser={user} language={language} />;
       case 'inventory':
-        return <InventoryMonitoring />;
+        return <InventoryMonitoring language={language} />;
       case 'reports':
-        return <SalesReports />;
+        return <SalesReports language={language} />;
       default:
         return <ManageProducts />;
     }
@@ -62,7 +64,7 @@ export default function AdminDashboard({ user, onLogout }) {
           </div>
           <div className="user-details">
             <p className="user-name">{user?.name || 'Admin'}</p>
-            <p className="user-role">Administrator</p>
+            <p className="user-role">{tr('role_administrator')}</p>
           </div>
         </div>
 
@@ -82,7 +84,7 @@ export default function AdminDashboard({ user, onLogout }) {
         <div className="sidebar-footer">
           <button className="logout-btn" onClick={onLogout}>
             <span className="logout-icon">🚪</span>
-            <span>Logout</span>
+            <span>{tr('nav_logout')}</span>
           </button>
         </div>
       </div>
@@ -105,7 +107,7 @@ export default function AdminDashboard({ user, onLogout }) {
             {menuItems.find(item => item.id === activeMenu)?.label}
           </h2>
           <div className="header-actions">
-            <span className="welcome-text">Welcome, {user?.name || 'Admin'}!</span>
+            <span className="welcome-text">{tr('welcome_user')}, {user?.name || 'Admin'}!</span>
           </div>
         </div>
 

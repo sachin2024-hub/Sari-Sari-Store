@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
 import '../../styles/admin/ManageProducts.css'
+import { t } from '../../i18n/appStrings.js'
 
 const API_URL = 'http://localhost:5000';
 
-export default function ManageProducts() {
+export default function ManageProducts({ language = 'English' }) {
+  const tr = (key) => t(key, language);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -188,7 +190,7 @@ export default function ManageProducts() {
   return (
     <div className="manage-section">
       <div className="section-header">
-        <h3>Product Management</h3>
+        <h3>{tr('product_mgmt_title')}</h3>
         <button 
           className="btn-primary" 
           onClick={() => {
@@ -203,7 +205,7 @@ export default function ManageProducts() {
             }
           }}
         >
-          {showForm ? '✕ Cancel' : editingProduct ? 'Edit Product' : '+ Add New Product'}
+          {showForm ? `✕ ${tr('common_cancel')}` : editingProduct ? tr('common_edit') : tr('add_new_product')}
         </button>
       </div>
 
@@ -338,7 +340,7 @@ export default function ManageProducts() {
                 <th>Stock</th>
                 <th>Unit</th>
                 <th>Status</th>
-                <th>Actions</th>
+                <th>{tr('common_actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -362,14 +364,14 @@ export default function ManageProducts() {
                       onClick={() => startEdit(product)}
                       style={{ marginRight: 8 }}
                     >
-                      Edit
+                      {tr('common_edit')}
                     </button>
                     <button
                       type="button"
                       className="btn-danger"
                       onClick={() => handleDelete(product)}
                     >
-                      Delete
+                      {tr('common_delete')}
                     </button>
                   </td>
                 </tr>

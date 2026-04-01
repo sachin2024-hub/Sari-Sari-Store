@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
 import '../../styles/admin/ManageUsers.css'
+import { t } from '../../i18n/appStrings.js'
 
 const API_URL = 'http://localhost:5000';
 
-export default function ManageUsers({ currentUser }) {
+export default function ManageUsers({ currentUser, language = 'English' }) {
+  const tr = (key) => t(key, language);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -206,9 +208,9 @@ export default function ManageUsers({ currentUser }) {
   return (
     <div className="manage-section">
       <div className="section-header">
-        <h3>User Management</h3>
+        <h3>{tr('user_mgmt_title')}</h3>
         <button className="btn-primary" onClick={showForm ? handleCancel : startCreate}>
-          {showForm ? '✕ Cancel' : '+ Add New User'}
+          {showForm ? `✕ ${tr('common_cancel')}` : tr('add_new_user')}
         </button>
       </div>
 
@@ -306,7 +308,7 @@ export default function ManageUsers({ currentUser }) {
               <th>Role</th>
               <th>Phone</th>
               <th>Status</th>
-              <th>Actions</th>
+              <th>{tr('common_actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -343,7 +345,7 @@ export default function ManageUsers({ currentUser }) {
                       style={{ marginRight: 8 }}
                       onClick={() => startEdit(u)}
                     >
-                      Edit
+                      {tr('common_edit')}
                     </button>
                     <button
                       type="button"
@@ -351,7 +353,7 @@ export default function ManageUsers({ currentUser }) {
                       style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' }}
                       onClick={() => handleDelete(u)}
                     >
-                      Delete
+                      {tr('common_delete')}
                     </button>
                   </td>
                 </tr>
@@ -369,7 +371,7 @@ export default function ManageUsers({ currentUser }) {
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page === 1}
           >
-            Prev
+            {tr('common_prev')}
           </button>
           <span style={{ fontWeight: 800, color: '#374151' }}>
             Page {page} / {totalPages}
@@ -380,7 +382,7 @@ export default function ManageUsers({ currentUser }) {
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page === totalPages}
           >
-            Next
+            {tr('common_next')}
           </button>
         </div>
       )}

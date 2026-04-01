@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { API_URL } from '../../utils/constants.js';
+import { t } from '../../i18n/appStrings.js';
 
 function formatMoney(value) {
   const n = Number(value || 0);
@@ -12,7 +13,7 @@ function formatDate(dateStr) {
   return d.toLocaleString('en-PH', { dateStyle: 'short', timeStyle: 'short' });
 }
 
-export default function AdminOverview({ user, onNavigate }) {
+export default function AdminOverview({ user, onNavigate, language = 'English' }) {
   const [products, setProducts] = useState([]);
   const [monthlySummary, setMonthlySummary] = useState({
     transactionCount: 0,
@@ -23,6 +24,7 @@ export default function AdminOverview({ user, onNavigate }) {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const tr = (key) => t(key, language);
 
   useEffect(() => {
     const load = async () => {
@@ -69,37 +71,37 @@ export default function AdminOverview({ user, onNavigate }) {
         <h3>Dashboard</h3>
         <div className="header-buttons">
           <button type="button" className="btn-secondary" onClick={() => onNavigate?.('products')}>
-            Manage Products
+            {tr('overview_manage_products')}
           </button>
           <button type="button" className="btn-secondary" onClick={() => onNavigate?.('inventory')}>
-            Inventory
+            {tr('overview_inventory')}
           </button>
           <button type="button" className="btn-secondary" onClick={() => onNavigate?.('reports')}>
-            Reports
+            {tr('overview_reports')}
           </button>
           <button type="button" className="btn-secondary" onClick={() => onNavigate?.('settings')}>
-            Settings
+            {tr('overview_settings')}
           </button>
         </div>
       </div>
 
       {loading ? (
-        <div className="placeholder-content">Loading dashboard...</div>
+        <div className="placeholder-content">{tr('overview_loading_dashboard')}</div>
       ) : error ? (
         <div className="error-state">{error}</div>
       ) : (
         <>
           <div className="overview-stats-grid">
             <div className="overview-stat-card overview-stat-revenue">
-              <div className="overview-stat-label">Total Revenue (Last 30 Days)</div>
+              <div className="overview-stat-label">{tr('overview_total_revenue_30d')}</div>
               <div className="overview-stat-value">{formatMoney(monthlySummary.totalRevenue)}</div>
             </div>
             <div className="overview-stat-card overview-stat-transactions">
-              <div className="overview-stat-label">Transactions</div>
+              <div className="overview-stat-label">{tr('overview_transactions')}</div>
               <div className="overview-stat-value">{monthlySummary.transactionCount}</div>
             </div>
             <div className="overview-stat-card overview-stat-lowstock">
-              <div className="overview-stat-label">Low Stock Products</div>
+              <div className="overview-stat-label">{tr('overview_low_stock_products')}</div>
               <div className="overview-stat-value">{lowStockProducts.length}</div>
             </div>
           </div>
@@ -107,9 +109,9 @@ export default function AdminOverview({ user, onNavigate }) {
           <div className="overview-two-col">
             <div className="overview-col">
               <div className="overview-card">
-                <h4 className="overview-card-title">Recent Transactions</h4>
+                <h4 className="overview-card-title">{tr('overview_recent_transactions')}</h4>
                 {recentTransactions.length === 0 ? (
-                  <div className="empty-state">No transactions today yet.</div>
+                  <div className="empty-state">{tr('overview_no_transactions_today')}</div>
                 ) : (
                   <table className="data-table">
                     <thead>
@@ -135,9 +137,9 @@ export default function AdminOverview({ user, onNavigate }) {
 
             <div className="overview-col">
               <div className="overview-card">
-                <h4 className="overview-card-title">Low Stock Products</h4>
+                <h4 className="overview-card-title">{tr('overview_low_stock_products')}</h4>
                 {lowStockProducts.length === 0 ? (
-                  <div className="empty-state">All products are in good condition.</div>
+                  <div className="empty-state">{tr('overview_all_products_good')}</div>
                 ) : (
                   <table className="data-table">
                     <thead>
@@ -153,7 +155,7 @@ export default function AdminOverview({ user, onNavigate }) {
                           <td>{p.name}</td>
                           <td>{p.stock_quantity}</td>
                           <td>
-                            <span className="status-badge low-stock">Low Stock</span>
+                            <span className="status-badge low-stock">{tr('overview_low_stock')}</span>
                           </td>
                         </tr>
                       ))}
@@ -168,9 +170,9 @@ export default function AdminOverview({ user, onNavigate }) {
           <div className="info-card">
             <div className="info-icon">💡</div>
             <div className="info-content">
-              <h4>Welcome back, {user?.name || 'Admin'} 👋</h4>
+              <h4>{tr('overview_welcome_back')}, {user?.name || 'Admin'} 👋</h4>
               <p>
-                Use the menu on the left to manage products, monitor inventory, and view sales reports.
+                {tr('overview_tip')}
               </p>
             </div>
           </div>

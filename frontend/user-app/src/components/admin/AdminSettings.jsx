@@ -1,8 +1,9 @@
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import { API_URL } from '../../utils/constants.js';
 import '../../styles/admin/AdminDashboard.css';
+import { t } from '../../i18n/appStrings.js';
 
-export default function AdminSettings({ user }) {
+export default function AdminSettings({ user, onLanguageChange }) {
   const [language, setLanguage] = useState('Cebuano');
   const [timezone, setTimezone] = useState('GMT+8 (Philippines)');
   const [storeName, setStoreName] = useState('Sari-Sari Store');
@@ -64,13 +65,15 @@ export default function AdminSettings({ user }) {
     return Boolean(language && timezone && storeName.trim().length > 0 && storeAddress.trim().length > 0);
   }, [language, timezone, storeName, storeAddress]);
 
+  const tr = (key) => t(key, language);
+
   const handleSave = async (e) => {
     e.preventDefault();
     setMessage('');
     setMessageType('');
 
     if (!canSave) {
-      setMessage('Please fill in language, timezone, store name, and address.');
+      setMessage(tr('fill_required'));
       setMessageType('error');
       return;
     }
@@ -94,25 +97,26 @@ export default function AdminSettings({ user }) {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        setMessage(data.message || 'Failed to save settings');
+        setMessage(data.message || tr('cannot_connect'));
         setMessageType('error');
         return;
       }
 
       if (data.ok && data.settings) {
         applySettings(data.settings);
+        onLanguageChange?.(data.settings.language || language);
       }
 
       if (data.source === 'file' && data.message) {
-        setMessage(`Saved. ${data.message}`);
+        setMessage(`${tr('settings_saved_prefix')} ${data.message}`);
         setMessageType('success');
       } else {
-        setMessage('Settings saved successfully.');
+        setMessage(tr('settings_saved_success'));
         setMessageType('success');
       }
     } catch (err) {
       console.error(err);
-      setMessage('Cannot reach server. Is the backend running on port 5000?');
+      setMessage(tr('cannot_connect'));
       setMessageType('error');
     } finally {
       setSaving(false);
@@ -122,9 +126,9 @@ export default function AdminSettings({ user }) {
   return (
     <div className="manage-section">
       <div className="section-header">
-        <h3>Settings</h3>
+        <h3>{tr('settings_title')}</h3>
         <button type="submit" form="admin-settings-form" className="btn-primary" disabled={!canSave || loading || saving}>
-          {saving ? 'Saving…' : 'Save Changes'}
+          {saving ? tr('saving') : tr('save_changes')}
         </button>
       </div>
 
@@ -139,7 +143,7 @@ export default function AdminSettings({ user }) {
           <div className="settings-grid">
             <div className="settings-col">
               <div className="settings-field">
-                <label>Language</label>
+                <label>{tr('language_label')}</label>
                 <select value={language} onChange={(e) => setLanguage(e.target.value)}>
                   <option value="English">English</option>
                   <option value="Cebuano">Cebuano</option>
@@ -148,7 +152,7 @@ export default function AdminSettings({ user }) {
               </div>
 
               <div className="settings-field">
-                <label>Timezone</label>
+                <label>{tr('timezone_label')}</label>
                 <select value={timezone} onChange={(e) => setTimezone(e.target.value)}>
                   <option value="GMT+8 (Philippines)">GMT+8 (Philippines)</option>
                   <option value="GMT+0 (UTC)">GMT+0 (UTC)</option>
@@ -157,26 +161,26 @@ export default function AdminSettings({ user }) {
               </div>
 
               <div className="settings-field">
-                <label>Store Information</label>
+                <label>{tr('store_information_label')}</label>
                 <input value={storeName} onChange={(e) => setStoreName(e.target.value)} type="text" />
               </div>
 
               <div className="settings-field">
-                <label>Address</label>
+                <label>{tr('address_label')}</label>
                 <input value={storeAddress} onChange={(e) => setStoreAddress(e.target.value)} type="text" />
               </div>
 
               <div className="settings-note">
-                Signed in as <strong>{user?.email || user?.name || 'Admin'}</strong>
+                {tr('signed_in_as')} <strong>{user?.email || user?.name || 'Admin'}</strong>
               </div>
             </div>
 
             <div className="settings-col">
               <div className="settings-field">
-                <label>Notification Settings</label>
+                <label>{tr('notification_settings_label')}</label>
 
                 <div className="toggle-row">
-                  <span>Low Stock Alert</span>
+                  <span>{tr('low_stock_alert')}</span>
                   <label className="switch">
                     <input
                       type="checkbox"
@@ -188,7 +192,7 @@ export default function AdminSettings({ user }) {
                 </div>
 
                 <div className="toggle-row">
-                  <span>New Order Alert</span>
+                  <span>{tr('new_order_alert')}</span>
                   <label className="switch">
                     <input
                       type="checkbox"
@@ -200,7 +204,7 @@ export default function AdminSettings({ user }) {
                 </div>
 
                 <div className="toggle-row">
-                  <span>New User Alert</span>
+                  <span>{tr('new_user_alert')}</span>
                   <label className="switch">
                     <input
                       type="checkbox"
@@ -218,7 +222,7 @@ export default function AdminSettings({ user }) {
 
       {loading && (
         <p className="settings-note" style={{ marginTop: 8 }}>
-          Loading settings…
+          {tr('loading_settings')}
         </p>
       )}
     </div>
