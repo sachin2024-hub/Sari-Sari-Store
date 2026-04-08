@@ -58,7 +58,7 @@ console.log(" Testing Supabase connection...");
 supabase.from('users').select('count').limit(1)
   .then(() => console.log(" Supabase connected successfully"))
   .catch((error) => {
-    console.error("❌ Supabase connection error:", error.message);
+    console.error(" Supabase connection error:", error.message);
     console.error("💡 Make sure 'users' table exists in Supabase");
   });
 
