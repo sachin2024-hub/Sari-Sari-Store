@@ -1,0 +1,11 @@
+[
+  {
+    "id": "local-1775713111259",
+    "name": "Ok User",
+    "email": "ok1775713111153@mail.com",
+    "password": "1234",
+    "phone_number": "09123456789",
+    "role": "admin",
+    "created_at": "2026-04-09T05:38:31.259Z"
+  }
+]

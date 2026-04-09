@@ -170,9 +170,12 @@ app.post("/api/users", async (req, res) => {
 app.post("/login", async (req, res) => {
   const { email, password } = req.body;
 
-  console.log("Login attempt:", { email, password: password ? "***" : "missing" });
+  const emailNorm = String(email || "").trim().toLowerCase();
+  const passwordNorm = String(password || "").trim();
 
-  if (!email || !password) {
+  console.log("Login attempt:", { email: emailNorm, password: passwordNorm ? "***" : "missing" });
+
+  if (!emailNorm || !passwordNorm) {
     return res.status(400).json({ ok: false, message: "Email and password are required" });
   }
 
@@ -181,7 +184,7 @@ app.post("/login", async (req, res) => {
     const { data, error } = await supabase
       .from('users')
       .select('*')
-      .eq('email', email)
+      .eq('email', emailNorm)
       .single();
 
     if (error || !data) {
@@ -189,7 +192,7 @@ app.post("/login", async (req, res) => {
     }
 
     // Simple password comparison (NOT SECURE for production - use bcrypt!)
-    if (data.password === password) {
+    if (String(data.password || "") === passwordNorm) {
       return res.status(200).json({ 
         ok: true, 
         message: "Login successful",
@@ -212,18 +215,22 @@ app.post("/login", async (req, res) => {
 app.post("/register", async (req, res) => {
   const { name, email, password, confirmPassword, phone_number } = req.body;
 
-  console.log("Register attempt:", { name, email, password: password ? "***" : "missing", phone_number: phone_number ? "***" : "missing" });
+  const emailNorm = String(email || "").trim().toLowerCase();
+  const passwordNorm = String(password || "").trim();
+  const confirmNorm = String(confirmPassword || "").trim();
+
+  console.log("Register attempt:", { name, email: emailNorm, password: passwordNorm ? "***" : "missing", phone_number: phone_number ? "***" : "missing" });
 
   // Validation
-  if (!name || !email || !password || !confirmPassword) {
+  if (!name || !emailNorm || !passwordNorm || !confirmNorm) {
     return res.status(400).json({ ok: false, message: "All fields are required" });
   }
 
-  if (password !== confirmPassword) {
+  if (passwordNorm !== confirmNorm) {
     return res.status(400).json({ ok: false, message: "Passwords do not match" });
   }
 
-  if (password.length < 4) {
+  if (passwordNorm.length < 4) {
     return res.status(400).json({ ok: false, message: "Password must be at least 4 characters" });
   }
 
@@ -233,7 +240,7 @@ app.post("/register", async (req, res) => {
 
   // Simple email validation
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
+  if (!emailRegex.test(emailNorm)) {
     return res.status(400).json({ ok: false, message: "Invalid email format" });
   }
 
@@ -242,7 +249,7 @@ app.post("/register", async (req, res) => {
     const { data: existingUser } = await supabase
       .from('users')
       .select('email')
-      .eq('email', email)
+      .eq('email', emailNorm)
       .maybeSingle();
 
     if (existingUser) {
@@ -269,7 +276,7 @@ app.post("/register", async (req, res) => {
 
     // Insert new user to Supabase
     // ⚠️ NOTE: In production, hash the password with bcrypt!
-    const userData = { name, email, password, role: userRole };
+    const userData = { name, email: emailNorm, password: passwordNorm, role: userRole };
     if (phone_number) {
       userData.phone_number = phone_number;
     }
