@@ -99,6 +99,7 @@
   margin: 0 auto;
   text-align: center;
   max-width: 720px;
+  transform: translateY(-64px);
 }
 
 .landing-hero-copy-centered .landing-hero-badge,
