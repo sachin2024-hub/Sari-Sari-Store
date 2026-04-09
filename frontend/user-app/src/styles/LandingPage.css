@@ -22,9 +22,9 @@
   min-height: 100vh;
 }
 
-/* Top bar — Login top-right (stays put while page scrolls) */
+/* Top bar — Login top-right (only on top section) */
 .landing-top-bar {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
@@ -45,6 +45,7 @@
 .landing-top-bar-inner {
   display: flex;
   justify-content: flex-end;
+  margin-left: 15%;
   align-items: center;
   pointer-events: auto;
 }
@@ -306,7 +307,7 @@
 
 .landing-footer-inner {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 18px;
   align-items: center;
   flex-wrap: wrap;

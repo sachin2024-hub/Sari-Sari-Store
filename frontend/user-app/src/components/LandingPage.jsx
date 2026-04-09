@@ -104,10 +104,6 @@ export default function LandingPage({ onOpenLogin, language = 'English' }) {
 
         <footer className="landing-footer" aria-label="Footer">
           <div className="landing-footer-inner landing-container">
-            <div className="landing-footer-brand-wrap">
-              <div className="landing-footer-brand">Sari-Sari Store</div>
-              <div className="landing-footer-text">{content.footerText}</div>
-            </div>
             <div className="landing-footer-right">
               <button
                 type="button"

@@ -284,11 +284,11 @@ const LANDING_CONTENT = {
   English: {
     heroBadge: 'Modern • Inventory • Reports',
     heroTitle: 'Sari-Sari Store',
-    heroSubtitle: 'Inventory System • Manage your store inventory, track sales, and serve customers efficiently.',
+    heroSubtitle: 'Inventory System • Built for daily store operations',
     login: 'Login',
     featuresTitle: 'System Features',
     featuresSubtitle: 'Everything is organized into clean modules so your team can work faster with accurate data.',
-    footerText: 'Inventory System • Built for daily store operations',
+    footerText: '',
     backToTop: 'Back to top',
     features: [
       { icon: '📦', title: 'Product Management', description: 'Add, edit, and manage store products with clear status and fast updates.', bullets: ['Edit', 'Delete', 'Stock status'] },
@@ -306,7 +306,7 @@ const LANDING_CONTENT = {
     login: 'Login',
     featuresTitle: 'Mga Feature sa System',
     featuresSubtitle: 'Organisado ang tanan sa limpyo nga modules aron mas paspas ug mas tukma ang trabaho sa inyong team.',
-    footerText: 'Inventory System • Gihimo para sa adlaw-adlaw nga operasyon sa tindahan',
+    footerText: '',
     backToTop: 'Balik sa taas',
     features: [
       { icon: '📦', title: 'Pagdumala sa Produkto', description: 'Pagdugang, pag-edit, ug pagdumala sa mga produkto nga klaro ug paspas.', bullets: ['Edit', 'Delete', 'Stock status'] },
@@ -324,7 +324,7 @@ const LANDING_CONTENT = {
     login: 'Login',
     featuresTitle: 'Mga Feature ng System',
     featuresSubtitle: 'Maayos ang lahat sa malilinis na modules para mas mabilis at mas accurate ang trabaho ng inyong team.',
-    footerText: 'Inventory System • Ginawa para sa araw-araw na operasyon ng tindahan',
+    footerText: '',
     backToTop: 'Bumalik sa itaas',
     features: [
       { icon: '📦', title: 'Pamamahala ng Produkto', description: 'Magdagdag, mag-edit, at mamahala ng products nang malinaw at mabilis.', bullets: ['Edit', 'Delete', 'Stock status'] },
