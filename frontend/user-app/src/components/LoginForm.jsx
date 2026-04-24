@@ -131,13 +131,6 @@ export default function LoginForm({ onSwitchToRegister, onLoginSuccess, showRegi
             </p>
           </div>
         )}
-        {!showRegister && (
-          <div className="switch-form">
-            <p className="admin-note">
-              ℹ️ Admin account already exists. Registration is disabled. Please contact the administrator to create your account.
-            </p>
-          </div>
-        )}
       </div>
     </div>
   );
