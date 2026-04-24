@@ -80,12 +80,6 @@
   padding: 24px;
 }
 
-.login-panel-divider {
-  height: 1px;
-  background: #e5e7eb;
-  margin: 24px 0;
-}
-
 /* Login form inside panel - overrides for compact layout */
 .login-side-panel .login-container {
   min-height: auto;
@@ -128,49 +122,6 @@
 
 .login-side-panel .register-title {
   font-size: 24px;
-}
-
-/* Login History */
-.login-history {
-  margin-top: 0;
-}
-
-.login-history-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #6b7280;
-  margin: 0 0 12px 0;
-}
-
-.login-history-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.login-history-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 12px;
-  background: #f9fafb;
-  border-radius: 8px;
-  margin-bottom: 8px;
-  font-size: 13px;
-}
-
-.login-history-item:last-child {
-  margin-bottom: 0;
-}
-
-.login-history-email {
-  color: #374151;
-  font-weight: 500;
-}
-
-.login-history-time {
-  color: #9ca3af;
-  font-size: 12px;
 }
 
 /* Landing Page */
