@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import '../../styles/admin/ManageProducts.css'
 import { t } from '../../i18n/appStrings.js'
+import { addArchiveEntry } from '../../utils/archiveService.js'
 
 const API_URL = 'http://localhost:5000';
 
@@ -135,6 +136,9 @@ export default function ManageProducts({ language = 'English' }) {
   };
 
   const startEdit = (product) => {
+    const confirmed = window.confirm(`Do you want to edit "${product.name}"?`);
+    if (!confirmed) return;
+
     setEditingProduct(product);
     setFormData({
       name: product.name || '',
@@ -171,6 +175,26 @@ export default function ManageProducts({ language = 'English' }) {
       }
 
       if (response.ok && data.ok !== false) {
+        addArchiveEntry({
+          type: 'product',
+          name: product.name || 'Unknown Product',
+          details: {
+            price: product.price ?? null,
+            stock_quantity: product.stock_quantity ?? null,
+            unit: product.unit || null,
+          },
+          originalData: {
+            name: product.name || '',
+            barcode: product.barcode || '',
+            category_id: product.category_id || '',
+            description: product.description || '',
+            price: product.price ?? '',
+            cost: product.cost ?? '',
+            stock_quantity: product.stock_quantity ?? '',
+            reorder_point: product.reorder_point ?? '10',
+            unit: product.unit || 'piece',
+          },
+        });
         setProducts((prev) => prev.filter((p) => p.id === undefined ? p !== product : p.id !== product.id));
         setMessage((data && data.message) || 'Product deleted successfully.');
         setMessageType('success');

@@ -71,6 +71,11 @@
   letter-spacing: 0.2px;
 }
 
+.required-asterisk {
+  color: #ef4444;
+  margin-left: 2px;
+}
+
 .form-input {
   width: 100%;
   padding: 14px 16px;
@@ -92,6 +97,11 @@
   outline: none;
   border-color: #667eea;
   box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+}
+
+.form-input.input-error {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
 }
 
 .form-input:disabled {

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import '../../styles/admin/ManageCustomers.css'
 import { t } from '../../i18n/appStrings.js'
+import { addArchiveEntry } from '../../utils/archiveService.js'
 
 const API_URL = 'http://localhost:5000';
 
@@ -125,6 +126,9 @@ export default function ManageCustomers({ language = 'English' }) {
   };
 
   const startEdit = (customer) => {
+    const confirmed = window.confirm(`Do you want to edit "${customer.name}"?`);
+    if (!confirmed) return;
+
     setMessage('');
     setMessageType('');
     setEditingCustomer(customer);
@@ -163,6 +167,21 @@ export default function ManageCustomers({ language = 'English' }) {
       }
 
       if (response.ok && data.ok !== false) {
+        addArchiveEntry({
+          type: 'customer',
+          name: customer.name || 'Unknown Customer',
+          details: {
+            email: customer.email || null,
+            phone_number: customer.phone_number || null,
+            address: customer.address || null,
+          },
+          originalData: {
+            name: customer.name || '',
+            email: customer.email || '',
+            phone_number: customer.phone_number || '',
+            address: customer.address || '',
+          },
+        });
         setMessage(data.message || 'Customer deleted successfully.');
         setMessageType('success');
         fetchCustomers();

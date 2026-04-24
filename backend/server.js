@@ -167,6 +167,88 @@ app.post("/api/users", async (req, res) => {
   }
 });
 
+// Update existing user (Admin only)
+app.put("/api/users/:id", async (req, res) => {
+  const { id } = req.params;
+  const { name, email, password, role, phone_number } = req.body;
+
+  if (!name || !email || !role) {
+    return res
+      .status(400)
+      .json({ ok: false, message: "Name, email, and role are required" });
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    return res.status(400).json({ ok: false, message: "Invalid email format" });
+  }
+
+  if (password && String(password).trim().length < 4) {
+    return res
+      .status(400)
+      .json({ ok: false, message: "Password must be at least 4 characters" });
+  }
+
+  try {
+    const userData = {
+      name: String(name).trim(),
+      email: String(email).trim().toLowerCase(),
+      role,
+      phone_number: phone_number || null,
+    };
+
+    if (password && String(password).trim().length > 0) {
+      userData.password = String(password).trim();
+    }
+
+    const { data, error } = await supabase
+      .from("users")
+      .update(userData)
+      .eq("id", id)
+      .select("id, name, email, role, phone_number");
+
+    if (error) {
+      console.error("Error updating user:", error);
+      return res.status(500).json({ ok: false, message: error.message });
+    }
+
+    if (!data || data.length === 0) {
+      return res.status(404).json({ ok: false, message: "User not found" });
+    }
+
+    return res.status(200).json({ ok: true, user: data[0] });
+  } catch (error) {
+    console.error("Error:", error);
+    return res.status(500).json({ ok: false, message: "Server error" });
+  }
+});
+
+// Delete existing user (Admin only)
+app.delete("/api/users/:id", async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const { error, count } = await supabase
+      .from("users")
+      .delete({ count: "exact" })
+      .eq("id", id);
+
+    if (error) {
+      console.error("Error deleting user:", error);
+      return res.status(500).json({ ok: false, message: error.message });
+    }
+
+    if (count === 0) {
+      return res.status(404).json({ ok: false, message: "User not found" });
+    }
+
+    return res.status(200).json({ ok: true, message: "User deleted successfully" });
+  } catch (error) {
+    console.error("Error:", error);
+    return res.status(500).json({ ok: false, message: "Server error" });
+  }
+});
+
 app.post("/login", async (req, res) => {
   const { email, password } = req.body;
 

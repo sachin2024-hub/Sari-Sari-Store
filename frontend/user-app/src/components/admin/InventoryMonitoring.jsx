@@ -72,6 +72,9 @@ export default function InventoryMonitoring({ language = 'English' }) {
   const outOfStock = products.filter((p) => (parseInt(p.stock_quantity) || 0) <= 0);
 
   const startEdit = (product) => {
+    const confirmed = window.confirm(`Do you want to edit "${product.name}"?`);
+    if (!confirmed) return;
+
     setEditingProduct(product);
     setFormData({
       name: product.name || '',

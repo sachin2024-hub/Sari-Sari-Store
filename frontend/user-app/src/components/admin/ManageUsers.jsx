@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import '../../styles/admin/ManageUsers.css'
 import { t } from '../../i18n/appStrings.js'
+import { addArchiveEntry } from '../../utils/archiveService.js'
 
 const API_URL = 'http://localhost:5000';
 
@@ -147,6 +148,9 @@ export default function ManageUsers({ currentUser, language = 'English' }) {
   };
 
   const startEdit = (user) => {
+    const confirmed = window.confirm(`Do you want to edit "${user.name}"?`);
+    if (!confirmed) return;
+
     setEditingUser(user);
     setFormData({
       name: user.name || '',
@@ -185,6 +189,21 @@ export default function ManageUsers({ currentUser, language = 'English' }) {
       }
 
       if (response.ok && data.ok !== false) {
+        addArchiveEntry({
+          type: 'user',
+          name: user.name || 'Unknown User',
+          details: {
+            email: user.email || null,
+            role: user.role || null,
+            phone_number: user.phone_number || null,
+          },
+          originalData: {
+            name: user.name || '',
+            email: user.email || '',
+            role: user.role || 'cashier',
+            phone_number: user.phone_number || '',
+          },
+        });
         setMessage(data.message || 'User deleted successfully.');
         setMessageType('success');
         fetchUsers();

@@ -5,6 +5,7 @@ import '../styles/LoginForm.css'
 export default function LoginForm({ onSwitchToRegister, onLoginSuccess, showRegister = true }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState(''); // 'success' or 'error'
@@ -15,6 +16,19 @@ export default function LoginForm({ onSwitchToRegister, onLoginSuccess, showRegi
     setLoading(true);
     setMessage('');
     setMessageType('');
+    setFieldErrors({});
+
+    const nextErrors = {};
+    if (!email.trim()) nextErrors.email = 'Email is required';
+    if (!password.trim()) nextErrors.password = 'Password is required';
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setMessage('Please complete all required fields.');
+      setMessageType('error');
+      setLoading(false);
+      return;
+    }
 
     try {
       const data = await login(email, password);
@@ -27,6 +41,13 @@ export default function LoginForm({ onSwitchToRegister, onLoginSuccess, showRegi
       }
     } catch (error) {
       console.error('Login error:', error);
+      const msg = (error.message || '').toLowerCase();
+      if (msg.includes('email')) {
+        setFieldErrors((prev) => ({ ...prev, email: 'Email is invalid' }));
+      }
+      if (msg.includes('password') || msg.includes('credential')) {
+        setFieldErrors((prev) => ({ ...prev, password: 'Password is incorrect' }));
+      }
       setMessage(error.message || 'Unable to connect to server. Please try again.');
       setMessageType('error');
     } finally {
@@ -44,13 +65,20 @@ export default function LoginForm({ onSwitchToRegister, onLoginSuccess, showRegi
 
         <form className="login-form" onSubmit={handleLogin}>
           <div className="form-group">
-            <label htmlFor="email" className="form-label">Email</label>
+            <label htmlFor="email" className="form-label">
+              Email <span className="required-asterisk">*</span>
+            </label>
             <input
               id="email"
-              className="form-input"
+              className={`form-input ${fieldErrors.email ? 'input-error' : ''}`}
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) {
+                  setFieldErrors((prev) => ({ ...prev, email: '' }));
+                }
+              }}
               placeholder="Enter your email"
               required
               disabled={loading}
@@ -58,14 +86,21 @@ export default function LoginForm({ onSwitchToRegister, onLoginSuccess, showRegi
           </div>
 
           <div className="form-group">
-            <label htmlFor="password" className="form-label">Password</label>
+            <label htmlFor="password" className="form-label">
+              Password <span className="required-asterisk">*</span>
+            </label>
             <div className="password-wrapper">
               <input
                 id="password"
-                className="form-input"
+                className={`form-input ${fieldErrors.password ? 'input-error' : ''}`}
                 type={showPassword ? 'text' : 'password'}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) {
+                    setFieldErrors((prev) => ({ ...prev, password: '' }));
+                  }
+                }}
                 placeholder="Enter your password"
                 required
                 disabled={loading}

@@ -66,8 +66,8 @@ export default function AdminSettings({ user, onLanguageChange }) {
   }, [applySettings, onLanguageChange, user]);
 
   const canSave = useMemo(() => {
-    return Boolean(language && timezone && storeName.trim().length > 0 && storeAddress.trim().length > 0);
-  }, [language, timezone, storeName, storeAddress]);
+    return Boolean(language && storeName.trim().length > 0 && storeAddress.trim().length > 0);
+  }, [language, storeName, storeAddress]);
 
   const tr = (key) => t(key, language);
 
@@ -158,15 +158,6 @@ export default function AdminSettings({ user, onLanguageChange }) {
               </div>
 
               <div className="settings-field">
-                <label>{tr('timezone_label')}</label>
-                <select value={timezone} onChange={(e) => setTimezone(e.target.value)}>
-                  <option value="GMT+8 (Philippines)">GMT+8 (Philippines)</option>
-                  <option value="GMT+0 (UTC)">GMT+0 (UTC)</option>
-                  <option value="GMT+9">GMT+9</option>
-                </select>
-              </div>
-
-              <div className="settings-field">
                 <label>{tr('store_information_label')}</label>
                 <input value={storeName} onChange={(e) => setStoreName(e.target.value)} type="text" />
               </div>
@@ -221,6 +212,7 @@ export default function AdminSettings({ user, onLanguageChange }) {
                   </label>
                 </div>
               </div>
+
             </div>
           </div>
         </fieldset>

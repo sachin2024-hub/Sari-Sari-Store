@@ -14,6 +14,7 @@ export default function RegisterForm({ onSwitchToLogin, onRegisterSuccess, disab
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [phone_number, setPhoneNumber] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState(''); // 'success' or 'error'
@@ -25,9 +26,32 @@ export default function RegisterForm({ onSwitchToLogin, onRegisterSuccess, disab
     setLoading(true);
     setMessage('');
     setMessageType('');
+    setFieldErrors({});
+
+    const nextErrors = {};
+    if (!name.trim()) nextErrors.name = 'Full Name is required';
+    if (!email.trim()) nextErrors.email = 'Email is required';
+    if (!password.trim()) nextErrors.password = 'Password is required';
+    if (!confirmPassword.trim()) nextErrors.confirmPassword = 'Confirm Password is required';
+    if (password && confirmPassword && password !== confirmPassword) {
+      nextErrors.password = 'Passwords do not match';
+      nextErrors.confirmPassword = 'Passwords do not match';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setMessage('Please fix highlighted fields.');
+      setMessageType('error');
+      setLoading(false);
+      return;
+    }
 
     // Client-side validation
     if (password !== confirmPassword) {
+      setFieldErrors({
+        password: 'Passwords do not match',
+        confirmPassword: 'Passwords do not match',
+      });
       setMessage('Passwords do not match');
       setMessageType('error');
       setLoading(false);
@@ -35,6 +59,10 @@ export default function RegisterForm({ onSwitchToLogin, onRegisterSuccess, disab
     }
 
     if (password.length < 4) {
+      setFieldErrors({
+        password: 'Minimum 4 characters',
+        confirmPassword: 'Minimum 4 characters',
+      });
       setMessage('Password must be at least 4 characters');
       setMessageType('error');
       setLoading(false);
@@ -59,6 +87,16 @@ export default function RegisterForm({ onSwitchToLogin, onRegisterSuccess, disab
       }
     } catch (error) {
       console.error('Register error:', error);
+      const msg = (error.message || '').toLowerCase();
+      if (msg.includes('email')) {
+        setFieldErrors((prev) => ({ ...prev, email: 'Email is invalid or already used' }));
+      }
+      if (msg.includes('name')) {
+        setFieldErrors((prev) => ({ ...prev, name: 'Name is invalid' }));
+      }
+      if (msg.includes('password')) {
+        setFieldErrors((prev) => ({ ...prev, password: 'Password is invalid' }));
+      }
       setMessage(error.message || 'Unable to connect to server. Please try again.');
       setMessageType('error');
     } finally {
@@ -76,13 +114,18 @@ export default function RegisterForm({ onSwitchToLogin, onRegisterSuccess, disab
 
         <form className="register-form" onSubmit={handleRegister}>
           <div className="form-group">
-            <label htmlFor="name" className="form-label">Full Name</label>
+            <label htmlFor="name" className="form-label">
+              Full Name <span className="required-asterisk">*</span>
+            </label>
             <input
               id="name"
-              className="form-input"
+              className={`form-input ${fieldErrors.name ? 'input-error' : ''}`}
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: '' }));
+              }}
               placeholder="Enter your full name"
               required
               disabled={loading}
@@ -90,13 +133,18 @@ export default function RegisterForm({ onSwitchToLogin, onRegisterSuccess, disab
           </div>
 
           <div className="form-group">
-            <label htmlFor="email" className="form-label">Email</label>
+            <label htmlFor="email" className="form-label">
+              Email <span className="required-asterisk">*</span>
+            </label>
             <input
               id="email"
-              className="form-input"
+              className={`form-input ${fieldErrors.email ? 'input-error' : ''}`}
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: '' }));
+              }}
               placeholder="Enter your email"
               required
               disabled={loading}
@@ -104,14 +152,19 @@ export default function RegisterForm({ onSwitchToLogin, onRegisterSuccess, disab
           </div>
 
           <div className="form-group">
-            <label htmlFor="password" className="form-label">Password</label>
+            <label htmlFor="password" className="form-label">
+              Password <span className="required-asterisk">*</span>
+            </label>
             <div className="password-wrapper">
               <input
                 id="password"
-                className="form-input"
+                className={`form-input ${fieldErrors.password ? 'input-error' : ''}`}
                 type={showPassword ? 'text' : 'password'}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: '' }));
+                }}
                 placeholder="Enter your password"
                 required
                 disabled={loading}
@@ -140,14 +193,21 @@ export default function RegisterForm({ onSwitchToLogin, onRegisterSuccess, disab
           </div>
 
           <div className="form-group">
-            <label htmlFor="confirmPassword" className="form-label">Confirm Password</label>
+            <label htmlFor="confirmPassword" className="form-label">
+              Confirm Password <span className="required-asterisk">*</span>
+            </label>
             <div className="password-wrapper">
               <input
                 id="confirmPassword"
-                className="form-input"
+                className={`form-input ${fieldErrors.confirmPassword ? 'input-error' : ''}`}
                 type={showConfirmPassword ? 'text' : 'password'}
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  if (fieldErrors.confirmPassword) {
+                    setFieldErrors((prev) => ({ ...prev, confirmPassword: '' }));
+                  }
+                }}
                 placeholder="Confirm your password"
                 required
                 disabled={loading}

@@ -7,6 +7,7 @@ import InventoryMonitoring from './InventoryMonitoring.jsx'
 import SalesReports from './SalesReports.jsx'
 import AdminOverview from './AdminOverview.jsx'
 import AdminSettings from './AdminSettings.jsx'
+import AdminArchive from './AdminArchive.jsx'
 import { t } from '../../i18n/appStrings.js'
 
 export default function AdminDashboard({ user, onLogout, language = 'English', onLanguageChange }) {
@@ -22,6 +23,7 @@ export default function AdminDashboard({ user, onLogout, language = 'English', o
     { id: 'inventory', label: tr('nav_inventory_monitoring'), icon: '📊' },
     { id: 'reports', label: tr('nav_sales_reports'), icon: '📈' },
     { id: 'settings', label: tr('nav_settings'), icon: '⚙️' },
+    { id: 'archive', label: 'Archive', icon: '🗂️' },
   ];
 
   const renderContent = () => {
@@ -30,6 +32,8 @@ export default function AdminDashboard({ user, onLogout, language = 'English', o
         return <AdminOverview user={user} onNavigate={setActiveMenu} language={language} />;
       case 'settings':
         return <AdminSettings user={user} onLanguageChange={onLanguageChange} />;
+      case 'archive':
+        return <AdminArchive />;
       case 'products':
         return <ManageProducts language={language} />;
       case 'customers':
