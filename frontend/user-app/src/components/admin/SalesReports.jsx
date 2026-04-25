@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { API_URL } from '../../utils/constants.js';
 import '../../styles/admin/ManageProducts.css';
 import { t } from '../../i18n/appStrings.js';
@@ -14,11 +14,7 @@ export default function SalesReports({ language = 'English' }) {
   const pageSize = 15;
   const [page, setPage] = useState(1);
 
-  useEffect(() => {
-    fetchSales();
-  }, [period]);
-
-  const fetchSales = async () => {
+  const fetchSales = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
@@ -38,7 +34,11 @@ export default function SalesReports({ language = 'English' }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [period]);
+
+  useEffect(() => {
+    fetchSales();
+  }, [fetchSales]);
 
   const formatDate = (dateStr) => {
     if (!dateStr) return '—';

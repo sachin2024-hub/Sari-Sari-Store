@@ -1,18 +1,28 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { API_URL } from '../../utils/constants.js';
 import '../../styles/admin/ManageProducts.css';
 import { t } from '../../i18n/appStrings.js';
+import ConfirmDialog from './ConfirmDialog.jsx';
 
 export default function InventoryMonitoring({ language = 'English' }) {
   const tr = (key) => t(key, language);
+  const normalizeNonNegativeInt = (value) => {
+    if (value === '') return '';
+    const parsed = Number(value);
+    if (Number.isNaN(parsed)) return '';
+    return String(Math.max(0, Math.floor(parsed)));
+  };
   const [products, setProducts] = useState([]);
   const [lowStockAlertEnabled, setLowStockAlertEnabled] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [salesSummary, setSalesSummary] = useState({ transactionCount: 0, totalRevenue: 0, totalDiscount: 0 });
+  const [salesRows, setSalesRows] = useState([]);
   const pageSize = 15;
   const [page, setPage] = useState(1);
+  const [confirmState, setConfirmState] = useState({ open: false, mode: '', item: null });
   const [formData, setFormData] = useState({
     name: '',
     barcode: '',
@@ -25,9 +35,44 @@ export default function InventoryMonitoring({ language = 'English' }) {
     unit: 'piece'
   });
 
+  const fetchProducts = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const res = await fetch(`${API_URL}/api/products`);
+      const data = await res.json();
+
+      if (data.ok) {
+        setProducts(data.products || []);
+        setPage(1);
+      } else {
+        setError(data.message || 'Failed to load products');
+      }
+    } catch (err) {
+      console.error('Error fetching products:', err);
+      setError('Cannot connect to server. Please check if backend is running.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const fetchSalesAnalytics = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/sales?period=monthly`);
+      const data = await res.json();
+      if (data.ok) {
+        setSalesRows(data.sales || []);
+        setSalesSummary(data.summary || { transactionCount: 0, totalRevenue: 0, totalDiscount: 0 });
+      }
+    } catch {
+      // Keep inventory usable even if sales analytics endpoint fails
+    }
+  }, []);
+
   useEffect(() => {
     fetchProducts();
-  }, []);
+    fetchSalesAnalytics();
+  }, [fetchProducts, fetchSalesAnalytics]);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,34 +92,65 @@ export default function InventoryMonitoring({ language = 'English' }) {
     };
   }, []);
 
-  const fetchProducts = async () => {
-    try {
-      setLoading(true);
-      setError('');
-      const res = await fetch(`${API_URL}/api/products`);
-      const data = await res.json();
-
-      if (data.ok) {
-        setProducts(data.products || []);
-        setPage(1);
-      } else {
-        setError(data.message || 'Failed to load products');
-      }
-    } catch (err) {
-      console.error('Error fetching products:', err);
-      setError('Cannot connect to server. Please check if backend is running.');
-    } finally {
-      setLoading(false);
-    }
+  const handleRefreshAll = () => {
+    fetchProducts();
+    fetchSalesAnalytics();
   };
 
   const lowStock = products.filter((p) => (parseInt(p.stock_quantity) || 0) <= (parseInt(p.reorder_point) || 10));
   const outOfStock = products.filter((p) => (parseInt(p.stock_quantity) || 0) <= 0);
+  const averageSale = salesSummary.transactionCount
+    ? Number(salesSummary.totalRevenue || 0) / Number(salesSummary.transactionCount || 1)
+    : 0;
 
-  const startEdit = (product) => {
-    const confirmed = window.confirm(`Do you want to edit "${product.name}"?`);
-    if (!confirmed) return;
+  const stockByProduct = useMemo(() => {
+    const top = [...products]
+      .map((p) => ({
+        name: p.name || 'Unnamed',
+        stock: parseInt(p.stock_quantity) || 0,
+      }))
+      .sort((a, b) => b.stock - a.stock)
+      .slice(0, 6);
 
+    const max = Math.max(1, ...top.map((x) => x.stock));
+    return top.map((item) => ({
+      ...item,
+      widthPct: Math.max(6, Math.round((item.stock / max) * 100)),
+    }));
+  }, [products]);
+
+  const revenueByDay = useMemo(() => {
+    const formatter = new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric' });
+    const dayMap = new Map();
+    const today = new Date();
+
+    for (let i = 6; i >= 0; i -= 1) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      d.setHours(0, 0, 0, 0);
+      dayMap.set(d.toISOString().slice(0, 10), {
+        key: d.toISOString().slice(0, 10),
+        label: formatter.format(d),
+        value: 0,
+      });
+    }
+
+    for (const sale of salesRows) {
+      const key = String(sale.created_at || '').slice(0, 10);
+      if (!dayMap.has(key)) continue;
+      const row = dayMap.get(key);
+      row.value += Number(sale.total_amount || 0);
+    }
+
+    const rows = Array.from(dayMap.values());
+    const max = Math.max(1, ...rows.map((r) => r.value));
+    return rows.map((r) => ({
+      ...r,
+      heightPct: Math.max(10, Math.round((r.value / max) * 100)),
+    }));
+  }, [salesRows]);
+
+  const openEditForm = (product) => {
     setEditingProduct(product);
     setFormData({
       name: product.name || '',
@@ -83,7 +159,7 @@ export default function InventoryMonitoring({ language = 'English' }) {
       description: product.description || '',
       price: product.price ?? '',
       cost: product.cost ?? '',
-      stock_quantity: product.stock_quantity ?? '',
+      stock_quantity: normalizeNonNegativeInt(product.stock_quantity ?? ''),
       reorder_point: product.reorder_point ?? '10',
       unit: product.unit || 'piece'
     });
@@ -104,18 +180,24 @@ export default function InventoryMonitoring({ language = 'English' }) {
       return;
     }
 
+    const safeStockQuantity = Math.max(0, parseInt(formData.stock_quantity, 10) || 0);
+    const payload = {
+      ...formData,
+      stock_quantity: safeStockQuantity,
+    };
+
     try {
       setLoading(true);
       const response = await fetch(`${API_URL}/api/products/${editingProduct.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(payload)
       });
 
       let data = {};
       try {
         data = await response.json();
-      } catch (e) {
+      } catch {
         // ignore
       }
 
@@ -135,10 +217,7 @@ export default function InventoryMonitoring({ language = 'English' }) {
     }
   };
 
-  const handleDelete = async (product) => {
-    const confirmed = window.confirm(`Are you sure you want to delete "${product.name}"?`);
-    if (!confirmed) return;
-
+  const deleteProduct = async (product) => {
     try {
       setLoading(true);
       setError('');
@@ -147,7 +226,7 @@ export default function InventoryMonitoring({ language = 'English' }) {
       let data = {};
       try {
         data = await response.json();
-      } catch (e) {
+      } catch {
         // ignore
       }
 
@@ -164,6 +243,21 @@ export default function InventoryMonitoring({ language = 'English' }) {
     }
   };
 
+  const openConfirm = (mode, item) => setConfirmState({ open: true, mode, item });
+  const closeConfirm = () => setConfirmState({ open: false, mode: '', item: null });
+  const handleConfirm = () => {
+    if (!confirmState.item) return closeConfirm();
+    if (confirmState.mode === 'edit') {
+      openEditForm(confirmState.item);
+      closeConfirm();
+      return;
+    }
+    if (confirmState.mode === 'delete') {
+      deleteProduct(confirmState.item);
+      closeConfirm();
+    }
+  };
+
   const totalPages = Math.max(1, Math.ceil(products.length / pageSize));
   const paginatedProducts = products.slice((page - 1) * pageSize, page * pageSize);
 
@@ -171,7 +265,7 @@ export default function InventoryMonitoring({ language = 'English' }) {
     <div className="manage-section">
       <div className="section-header">
         <h3>{tr('inventory_title')}</h3>
-        <button type="button" className="btn-secondary" onClick={fetchProducts} disabled={loading}>
+        <button type="button" className="btn-secondary" onClick={handleRefreshAll} disabled={loading}>
           {tr('refresh_stock')}
         </button>
       </div>
@@ -198,6 +292,89 @@ export default function InventoryMonitoring({ language = 'English' }) {
         <div style={{ flex: 1, minWidth: 140, padding: 16, borderRadius: 12, background: '#fef2f2', border: '1px solid #fecaca' }}>
           <div style={{ fontSize: 14, color: '#991b1b', fontWeight: 600 }}>Out of Stock</div>
           <div style={{ fontSize: 24, fontWeight: 700, color: '#991b1b' }}>{outOfStock.length}</div>
+        </div>
+      </div>
+
+      <div
+        className="inventory-analytics"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gap: 16,
+          marginBottom: 24,
+        }}
+      >
+        <div style={{ border: '1px solid #e5e7eb', background: '#fff', borderRadius: 12, padding: 16 }}>
+          <h4 style={{ margin: 0, fontSize: 16, color: '#1f2937' }}>Purchase Analytics (Last 30 Days)</h4>
+          <p style={{ margin: '6px 0 12px', fontSize: 13, color: '#6b7280' }}>
+            Track purchases, revenue, and average transaction value.
+          </p>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
+            <div style={{ background: '#eef2ff', borderRadius: 10, padding: '8px 10px', minWidth: 110 }}>
+              <div style={{ fontSize: 12, color: '#4338ca' }}>Purchases</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: '#312e81' }}>{salesSummary.transactionCount}</div>
+            </div>
+            <div style={{ background: '#ecfeff', borderRadius: 10, padding: '8px 10px', minWidth: 110 }}>
+              <div style={{ fontSize: 12, color: '#0f766e' }}>Revenue</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: '#134e4a' }}>
+                ₱{Number(salesSummary.totalRevenue || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+              </div>
+            </div>
+            <div style={{ background: '#fef3c7', borderRadius: 10, padding: '8px 10px', minWidth: 110 }}>
+              <div style={{ fontSize: 12, color: '#92400e' }}>Avg / Purchase</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: '#78350f' }}>
+                ₱{Number(averageSale).toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+              </div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 120, marginTop: 8 }}>
+            {revenueByDay.map((d) => (
+              <div key={d.key} style={{ flex: 1, textAlign: 'center' }}>
+                <div
+                  title={`${d.label}: ₱${d.value.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`}
+                  style={{
+                    width: '100%',
+                    height: `${d.heightPct}%`,
+                    minHeight: 10,
+                    borderRadius: 8,
+                    background: 'linear-gradient(180deg, #6366f1 0%, #8b5cf6 100%)',
+                  }}
+                />
+                <div style={{ fontSize: 11, color: '#6b7280', marginTop: 6 }}>{d.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ border: '1px solid #e5e7eb', background: '#fff', borderRadius: 12, padding: 16 }}>
+          <h4 style={{ margin: 0, fontSize: 16, color: '#1f2937' }}>Inventory Distribution</h4>
+          <p style={{ margin: '6px 0 12px', fontSize: 13, color: '#6b7280' }}>
+            Current stock levels for top products.
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {stockByProduct.length === 0 ? (
+              <div style={{ fontSize: 13, color: '#9ca3af' }}>No products yet.</div>
+            ) : (
+              stockByProduct.map((item) => (
+                <div key={item.name}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+                    <span style={{ color: '#374151', fontWeight: 600 }}>{item.name}</span>
+                    <span style={{ color: '#111827', fontWeight: 700 }}>{item.stock}</span>
+                  </div>
+                  <div style={{ height: 10, background: '#f3f4f6', borderRadius: 999 }}>
+                    <div
+                      style={{
+                        width: `${item.widthPct}%`,
+                        height: '100%',
+                        borderRadius: 999,
+                        background: 'linear-gradient(90deg, #34d399 0%, #10b981 100%)',
+                      }}
+                    />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
 
@@ -266,10 +443,26 @@ export default function InventoryMonitoring({ language = 'English' }) {
               <label>Stock Quantity *</label>
               <input
                 type="number"
+                min="0"
                 value={formData.stock_quantity}
-                onChange={(e) => setFormData({ ...formData, stock_quantity: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, stock_quantity: normalizeNonNegativeInt(e.target.value) })}
                 required
               />
+              <div style={{ marginTop: 8 }}>
+                <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 4 }}>
+                  Stock Progress: {Math.min(100, Math.max(0, parseInt(formData.stock_quantity || '0', 10) || 0))}%
+                </div>
+                <div style={{ height: 8, background: '#e5e7eb', borderRadius: 999 }}>
+                  <div
+                    style={{
+                      height: '100%',
+                      borderRadius: 999,
+                      width: `${Math.min(100, Math.max(0, parseInt(formData.stock_quantity || '0', 10) || 0))}%`,
+                      background: 'linear-gradient(90deg, #34d399 0%, #10b981 100%)',
+                    }}
+                  />
+                </div>
+              </div>
             </div>
             <div className="form-row-inline">
               <div className="form-group">
@@ -359,7 +552,26 @@ export default function InventoryMonitoring({ language = 'English' }) {
                   <tr key={p.id} style={rowStyle}>
                     <td>{p.name}</td>
                     <td>₱{Number(p.price).toFixed(2)}</td>
-                    <td>{stock}</td>
+                    <td>
+                      <div style={{ minWidth: 130 }}>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: '#374151', marginBottom: 4 }}>
+                          {stock} units
+                        </div>
+                        <div style={{ height: 8, background: '#e5e7eb', borderRadius: 999 }}>
+                          <div
+                            style={{
+                              width: `${Math.min(100, Math.max(0, stock))}%`,
+                              height: '100%',
+                              borderRadius: 999,
+                              background: 'linear-gradient(90deg, #60a5fa 0%, #4f46e5 100%)',
+                            }}
+                          />
+                        </div>
+                        <div style={{ fontSize: 11, color: '#6b7280', marginTop: 4 }}>
+                          {Math.min(100, Math.max(0, stock))}%
+                        </div>
+                      </div>
+                    </td>
                     <td>{reorder}</td>
                     <td>{p.unit || 'piece'}</td>
                     <td><span style={statusStyle}>{status}</span></td>
@@ -368,7 +580,7 @@ export default function InventoryMonitoring({ language = 'English' }) {
                         type="button"
                         className="btn-secondary"
                         style={{ marginRight: 8 }}
-                        onClick={() => startEdit(p)}
+                        onClick={() => openConfirm('edit', p)}
                       >
                         {tr('common_edit')}
                       </button>
@@ -376,7 +588,7 @@ export default function InventoryMonitoring({ language = 'English' }) {
                         type="button"
                         className="btn-secondary"
                         style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' }}
-                        onClick={() => handleDelete(p)}
+                        onClick={() => openConfirm('delete', p)}
                       >
                         {tr('common_delete')}
                       </button>
@@ -412,6 +624,19 @@ export default function InventoryMonitoring({ language = 'English' }) {
           )}
         </div>
       )}
+      <ConfirmDialog
+        open={confirmState.open}
+        title={confirmState.mode === 'delete' ? 'Delete Item' : 'Edit Item'}
+        message={
+          confirmState.mode === 'delete'
+            ? `Are you sure you want to delete this?\n${confirmState.item?.name || ''}`
+            : `Are you sure you want to edit this?\n${confirmState.item?.name || ''}`
+        }
+        confirmLabel={confirmState.mode === 'delete' ? 'Delete' : 'Edit'}
+        tone={confirmState.mode === 'delete' ? 'danger' : 'default'}
+        onConfirm={handleConfirm}
+        onCancel={closeConfirm}
+      />
     </div>
   );
 }

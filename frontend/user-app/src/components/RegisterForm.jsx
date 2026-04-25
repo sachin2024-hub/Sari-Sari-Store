@@ -8,7 +8,7 @@ import '../styles/RegisterForm.css'
 
 
 
-export default function RegisterForm({ onSwitchToLogin, onRegisterSuccess, disabled = false }) {
+export default function RegisterForm({ onSwitchToLogin, onRegisterSuccess }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

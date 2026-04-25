@@ -32,7 +32,7 @@ export default function CashierDashboard({ user, onLogout, language = 'English',
       case 'customers':
         return <ViewCustomers language={language} />;
       case 'settings':
-        return <AdminSettings user={user} onLanguageChange={onLanguageChange} />;
+        return <AdminSettings user={user} onLanguageChange={onLanguageChange} allowStoreInfoEdit={false} />;
       default:
         return <NewSale />;
     }

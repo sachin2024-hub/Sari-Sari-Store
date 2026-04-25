@@ -15,16 +15,21 @@ export default function AdminDashboard({ user, onLogout, language = 'English', o
   const [collapsed, setCollapsed] = useState(false);
   const tr = (key) => t(key, language);
 
-  const menuItems = [
+  const mainMenuItems = [
     { id: 'dashboard', label: tr('nav_dashboard'), icon: '📊' },
     { id: 'products', label: tr('nav_manage_products'), icon: '📦' },
     { id: 'customers', label: tr('nav_manage_customers'), icon: '👥' },
     { id: 'users', label: tr('nav_manage_users'), icon: '👤' },
     { id: 'inventory', label: tr('nav_inventory_monitoring'), icon: '📊' },
     { id: 'reports', label: tr('nav_sales_reports'), icon: '📈' },
+  ];
+
+  const settingsMenuItems = [
     { id: 'settings', label: tr('nav_settings'), icon: '⚙️' },
     { id: 'archive', label: 'Archive', icon: '🗂️' },
   ];
+
+  const menuItems = [...mainMenuItems, ...settingsMenuItems];
 
   const renderContent = () => {
     switch (activeMenu) {
@@ -35,9 +40,9 @@ export default function AdminDashboard({ user, onLogout, language = 'English', o
       case 'archive':
         return <AdminArchive />;
       case 'products':
-        return <ManageProducts language={language} />;
+        return <ManageProducts language={language} currentUser={user} />;
       case 'customers':
-        return <ManageCustomers language={language} />;
+        return <ManageCustomers language={language} currentUser={user} />;
       case 'users':
         return <ManageUsers currentUser={user} language={language} />;
       case 'inventory':
@@ -45,7 +50,7 @@ export default function AdminDashboard({ user, onLogout, language = 'English', o
       case 'reports':
         return <SalesReports language={language} />;
       default:
-        return <ManageProducts />;
+        return <ManageProducts language={language} currentUser={user} />;
     }
   };
 
@@ -73,16 +78,35 @@ export default function AdminDashboard({ user, onLogout, language = 'English', o
         </div>
 
         <nav className="sidebar-nav">
-          {menuItems.map((item) => (
-            <button
-              key={item.id}
-              className={`nav-item ${activeMenu === item.id ? 'active' : ''}`}
-              onClick={() => setActiveMenu(item.id)}
-            >
-              <span className="nav-icon">{item.icon}</span>
-              <span className="nav-label">{item.label}</span>
-            </button>
-          ))}
+          <div className="nav-section">
+            <p className="nav-section-title">Main</p>
+            {mainMenuItems.map((item) => (
+              <button
+                key={item.id}
+                className={`nav-item ${activeMenu === item.id ? 'active' : ''}`}
+                onClick={() => setActiveMenu(item.id)}
+              >
+                <span className="nav-icon">{item.icon}</span>
+                <span className="nav-label">{item.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="nav-divider" />
+
+          <div className="nav-section">
+            <p className="nav-section-title">Settings</p>
+            {settingsMenuItems.map((item) => (
+              <button
+                key={item.id}
+                className={`nav-item ${activeMenu === item.id ? 'active' : ''}`}
+                onClick={() => setActiveMenu(item.id)}
+              >
+                <span className="nav-icon">{item.icon}</span>
+                <span className="nav-label">{item.label}</span>
+              </button>
+            ))}
+          </div>
         </nav>
 
         <div className="sidebar-footer">

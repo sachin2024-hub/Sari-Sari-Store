@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import LandingPage from './components/LandingPage.jsx'
 import LoginSidePanel from './components/LoginSidePanel.jsx'
 import AdminDashboard from './components/admin/AdminDashboard.jsx'
 import CashierDashboard from './components/cashier/CashierDashboard.jsx'
 import { getLanguagePref } from './i18n/languagePrefs.js'
+import './styles/AppLoadingOverlay.css'
 
 const API_URL = 'http://localhost:5000';
 
@@ -13,9 +14,20 @@ export default function App() {
   const [hasAdmin, setHasAdmin] = useState(false);
   const [checkingAdmin, setCheckingAdmin] = useState(true);
   const [appLanguage, setAppLanguage] = useState(() => getLanguagePref(null, 'English'));
+  const [transitioningToDashboard, setTransitioningToDashboard] = useState(false);
+  const [loginProgress, setLoginProgress] = useState(0);
+  const progressIntervalRef = useRef(null);
+
+  const clearProgressInterval = () => {
+    if (progressIntervalRef.current) {
+      clearInterval(progressIntervalRef.current);
+      progressIntervalRef.current = null;
+    }
+  };
 
   useEffect(() => {
     checkAdminExists();
+    return () => clearProgressInterval();
   }, []);
 
   const checkAdminExists = async () => {
@@ -31,21 +43,35 @@ export default function App() {
     }
   };
 
-  const handleLoginSuccess = (userData) => {
+  const startDashboardTransition = (userData, options = {}) => {
+    clearProgressInterval();
     setShowLoginPanel(false);
+    setTransitioningToDashboard(true);
+    setLoginProgress(12);
+
+    progressIntervalRef.current = setInterval(() => {
+      setLoginProgress((prev) => {
+        if (prev >= 92) return prev;
+        return Math.min(92, prev + Math.max(2, Math.round((100 - prev) / 10)));
+      });
+    }, 70);
+
     setTimeout(() => {
+      clearProgressInterval();
+      setLoginProgress(100);
       setUser(userData);
+      if (options.setHasAdmin) setHasAdmin(true);
       setAppLanguage(getLanguagePref(userData, 'English'));
-    }, 400);
+      setTransitioningToDashboard(false);
+    }, 900);
+  };
+
+  const handleLoginSuccess = (userData) => {
+    startDashboardTransition(userData);
   };
 
   const handleRegisterSuccess = (userData) => {
-    setShowLoginPanel(false);
-    setTimeout(() => {
-      setUser(userData);
-      setHasAdmin(true);
-      setAppLanguage(getLanguagePref(userData, 'English'));
-    }, 400);
+    startDashboardTransition(userData, { setHasAdmin: true });
   };
 
   const handleLogout = () => {
@@ -88,6 +114,20 @@ export default function App() {
         onRegisterSuccess={handleRegisterSuccess}
         hasAdmin={hasAdmin}
       />
+      {transitioningToDashboard && (
+        <div className="dashboard-loading-overlay" role="status" aria-live="polite">
+          <div className="dashboard-loading-panel">
+            <p className="dashboard-loading-title">Loading dashboard...</p>
+            <div className="dashboard-loading-progress-track">
+              <div
+                className="dashboard-loading-progress-fill"
+                style={{ width: `${Math.max(0, Math.min(100, loginProgress))}%` }}
+              />
+            </div>
+            <p className="dashboard-loading-percent">{Math.round(loginProgress)}%</p>
+          </div>
+        </div>
+      )}
     </>
   );
 }

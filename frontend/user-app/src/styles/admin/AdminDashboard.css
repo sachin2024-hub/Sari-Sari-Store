@@ -89,6 +89,26 @@
   padding: 16px 0;
 }
 
+.nav-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-section-title {
+  margin: 10px 20px 6px 20px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.nav-divider {
+  height: 1px;
+  margin: 10px 16px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
 .nav-item {
   width: 100%;
   display: flex;

@@ -15,7 +15,7 @@ export const login = async (email, password) => {
       try {
         const errorData = await response.json();
         errorMessage = errorData.message || errorMessage;
-      } catch (parseError) {
+      } catch {
         errorMessage = response.statusText || errorMessage;
       }
       throw new Error(errorMessage);
@@ -47,7 +47,7 @@ export const register = async (name, email, password, confirmPassword, phone_num
       try {
         const errorData = await response.json();
         errorMessage = errorData.message || errorMessage;
-      } catch (parseError) {
+      } catch {
         errorMessage = response.statusText || errorMessage;
       }
       throw new Error(errorMessage);

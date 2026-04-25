@@ -2,11 +2,18 @@ import { useState, useEffect } from 'react'
 import '../../styles/admin/ManageProducts.css'
 import { t } from '../../i18n/appStrings.js'
 import { addArchiveEntry } from '../../utils/archiveService.js'
+import ConfirmDialog from './ConfirmDialog.jsx'
 
 const API_URL = 'http://localhost:5000';
 
-export default function ManageProducts({ language = 'English' }) {
+export default function ManageProducts({ language = 'English', currentUser }) {
   const tr = (key) => t(key, language);
+  const normalizeNonNegativeInt = (value) => {
+    if (value === '') return '';
+    const parsed = Number(value);
+    if (Number.isNaN(parsed)) return '';
+    return String(Math.max(0, Math.floor(parsed)));
+  };
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -24,6 +31,7 @@ export default function ManageProducts({ language = 'English' }) {
   });
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('');
+  const [confirmState, setConfirmState] = useState({ open: false, mode: '', item: null });
 
   useEffect(() => {
     fetchProducts();
@@ -56,6 +64,11 @@ export default function ManageProducts({ language = 'English' }) {
       return;
     }
 
+    const payload = {
+      ...formData,
+      stock_quantity: Math.max(0, parseInt(formData.stock_quantity, 10) || 0),
+    };
+
     try {
       setLoading(true);
       const isEditing = !!editingProduct;
@@ -69,7 +82,7 @@ export default function ManageProducts({ language = 'English' }) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
@@ -77,7 +90,7 @@ export default function ManageProducts({ language = 'English' }) {
         try {
           const errorData = await response.json();
           errorMessage = errorData.message || errorMessage;
-        } catch (parseError) {
+        } catch {
           errorMessage = response.statusText || errorMessage;
         }
         throw new Error(errorMessage);
@@ -135,10 +148,7 @@ export default function ManageProducts({ language = 'English' }) {
     setShowForm(true);
   };
 
-  const startEdit = (product) => {
-    const confirmed = window.confirm(`Do you want to edit "${product.name}"?`);
-    if (!confirmed) return;
-
+  const openEditForm = (product) => {
     setEditingProduct(product);
     setFormData({
       name: product.name || '',
@@ -147,17 +157,14 @@ export default function ManageProducts({ language = 'English' }) {
       description: product.description || '',
       price: product.price ?? '',
       cost: product.cost ?? '',
-      stock_quantity: product.stock_quantity ?? '',
+      stock_quantity: normalizeNonNegativeInt(product.stock_quantity ?? ''),
       reorder_point: product.reorder_point ?? '10',
       unit: product.unit || 'piece'
     });
     setShowForm(true);
   };
 
-  const handleDelete = async (product) => {
-    const confirmed = window.confirm(`Are you sure you want to delete "${product.name}"?`);
-    if (!confirmed) return;
-
+  const deleteProduct = async (product) => {
     try {
       setLoading(true);
       setMessage('');
@@ -170,7 +177,7 @@ export default function ManageProducts({ language = 'English' }) {
       let data = {};
       try {
         data = await response.json();
-      } catch (parseErr) {
+      } catch {
         // Non-JSON response (e.g. 404 HTML) – ignore parse error, handle by status below
       }
 
@@ -178,6 +185,11 @@ export default function ManageProducts({ language = 'English' }) {
         addArchiveEntry({
           type: 'product',
           name: product.name || 'Unknown Product',
+          deletedBy: {
+            id: currentUser?.id || null,
+            name: currentUser?.name || null,
+            email: currentUser?.email || null,
+          },
           details: {
             price: product.price ?? null,
             stock_quantity: product.stock_quantity ?? null,
@@ -208,6 +220,21 @@ export default function ManageProducts({ language = 'English' }) {
       setMessageType('error');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const openConfirm = (mode, item) => setConfirmState({ open: true, mode, item });
+  const closeConfirm = () => setConfirmState({ open: false, mode: '', item: null });
+  const handleConfirm = () => {
+    if (!confirmState.item) return closeConfirm();
+    if (confirmState.mode === 'edit') {
+      openEditForm(confirmState.item);
+      closeConfirm();
+      return;
+    }
+    if (confirmState.mode === 'delete') {
+      deleteProduct(confirmState.item);
+      closeConfirm();
     }
   };
 
@@ -286,8 +313,9 @@ export default function ManageProducts({ language = 'English' }) {
               <label>Stock Quantity *</label>
               <input
                 type="number"
+                min="0"
                 value={formData.stock_quantity}
-                onChange={(e) => setFormData({ ...formData, stock_quantity: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, stock_quantity: normalizeNonNegativeInt(e.target.value) })}
                 placeholder="100"
                 required
               />
@@ -385,7 +413,7 @@ export default function ManageProducts({ language = 'English' }) {
                     <button
                       type="button"
                       className="btn-secondary"
-                      onClick={() => startEdit(product)}
+                      onClick={() => openConfirm('edit', product)}
                       style={{ marginRight: 8 }}
                     >
                       {tr('common_edit')}
@@ -393,7 +421,7 @@ export default function ManageProducts({ language = 'English' }) {
                     <button
                       type="button"
                       className="btn-danger"
-                      onClick={() => handleDelete(product)}
+                      onClick={() => openConfirm('delete', product)}
                     >
                       {tr('common_delete')}
                     </button>
@@ -404,6 +432,19 @@ export default function ManageProducts({ language = 'English' }) {
           </table>
         )}
       </div>
+      <ConfirmDialog
+        open={confirmState.open}
+        title={confirmState.mode === 'delete' ? 'Delete Item' : 'Edit Item'}
+        message={
+          confirmState.mode === 'delete'
+            ? `Are you sure you want to delete this?\n${confirmState.item?.name || ''}`
+            : `Are you sure you want to edit this?\n${confirmState.item?.name || ''}`
+        }
+        confirmLabel={confirmState.mode === 'delete' ? 'Delete' : 'Edit'}
+        tone={confirmState.mode === 'delete' ? 'danger' : 'default'}
+        onConfirm={handleConfirm}
+        onCancel={closeConfirm}
+      />
     </div>
   );
 }

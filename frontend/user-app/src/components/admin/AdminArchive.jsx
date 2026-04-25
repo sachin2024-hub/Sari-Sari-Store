@@ -14,6 +14,7 @@ export default function AdminArchive() {
   const [restoringId, setRestoringId] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
   const [selectedIds, setSelectedIds] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const sortedEntries = useMemo(
     () =>
@@ -33,10 +34,19 @@ export default function AdminArchive() {
     };
   }, [sortedEntries]);
 
-  const visibleEntries = useMemo(() => {
+  const categoryEntries = useMemo(() => {
     if (activeCategory === 'all') return sortedEntries;
     return sortedEntries.filter((entry) => entry.type === activeCategory);
   }, [activeCategory, sortedEntries]);
+
+  const visibleEntries = useMemo(() => {
+    const term = searchQuery.trim().toLowerCase();
+    if (!term) return categoryEntries;
+    return categoryEntries.filter((entry) => {
+      const name = String(entry.name || '').toLowerCase();
+      return name.includes(term);
+    });
+  }, [categoryEntries, searchQuery]);
 
   const buildRestorePayload = (entry) => {
     if (!entry) return null;
@@ -102,7 +112,7 @@ export default function AdminArchive() {
     setSelectedIds([...next]);
   };
 
-  const restoreEntry = async (entry) => {
+  const restoreEntry = async (entry, { skipConfirm = false, defaultUserPassword = null } = {}) => {
     setMessage('');
     setMessageType('');
 
@@ -125,10 +135,12 @@ export default function AdminArchive() {
       return;
     }
 
-    const confirmed = window.confirm(
-      `Restore "${entry.name || 'this item'}" back to active records?`
-    );
-    if (!confirmed) return;
+    if (!skipConfirm) {
+      const confirmed = window.confirm(
+        `Restore "${entry.name || 'this item'}" back to active records?`
+      );
+      if (!confirmed) return;
+    }
 
     try {
       setRestoringId(entry.id);
@@ -142,30 +154,38 @@ export default function AdminArchive() {
 
       if (entry.type === 'user') {
         if (!payload.email) {
+          if (skipConfirm) {
+            setMessage(`Skipped restoring "${entry.name || 'user'}": missing email.`);
+            setMessageType('error');
+            setRestoringId('');
+            return false;
+          }
           const tempEmail = window.prompt(
             `Enter email for "${entry.name || 'this user'}" to restore:`,
             ''
           );
           if (!tempEmail) {
             setRestoringId('');
-            return;
+            return false;
           }
           payload.email = tempEmail.trim();
         }
 
-        const tempPassword = window.prompt(
-          `Set a temporary password for "${entry.name || 'this user'}" (min 4 chars):`,
-          '1234'
-        );
+        const tempPassword = skipConfirm
+          ? defaultUserPassword || '1234'
+          : window.prompt(
+              `Set a temporary password for "${entry.name || 'this user'}" (min 4 chars):`,
+              '1234'
+            );
         if (!tempPassword) {
           setRestoringId('');
-          return;
+          return false;
         }
         if (tempPassword.trim().length < 4) {
           setMessage('Temporary password must be at least 4 characters.');
           setMessageType('error');
           setRestoringId('');
-          return;
+          return false;
         }
         payload.password = tempPassword.trim();
       }
@@ -180,7 +200,7 @@ export default function AdminArchive() {
       if (!response.ok || data.ok === false) {
         setMessage(data.message || 'Restore failed.');
         setMessageType('error');
-        return;
+        return false;
       }
 
       const nextEntries = removeArchiveEntry(entry.id);
@@ -188,12 +208,36 @@ export default function AdminArchive() {
       setSelectedIds((prev) => prev.filter((id) => id !== entry.id));
       setMessage(`${entry.name || 'Item'} restored successfully.`);
       setMessageType('success');
+      return true;
     } catch (error) {
       console.error('Restore failed:', error);
       setMessage('Unable to restore right now. Please check backend connection.');
       setMessageType('error');
+      return false;
     } finally {
       setRestoringId('');
+    }
+  };
+
+  const handleRestoreSelected = async () => {
+    if (selectedIds.length === 0) return;
+    const selectedEntries = visibleEntries.filter((entry) => selectedIds.includes(entry.id));
+    if (selectedEntries.length === 0) return;
+
+    const confirmed = window.confirm(
+      `Restore ${selectedEntries.length} selected archived item(s)?`
+    );
+    if (!confirmed) return;
+
+    let restoredCount = 0;
+    for (const entry of selectedEntries) {
+      const ok = await restoreEntry(entry, { skipConfirm: true, defaultUserPassword: '1234' });
+      if (ok) restoredCount += 1;
+    }
+
+    if (restoredCount > 0) {
+      setMessage(`${restoredCount} archived item(s) restored successfully.`);
+      setMessageType('success');
     }
   };
 
@@ -221,6 +265,12 @@ export default function AdminArchive() {
     setMessageType('success');
   };
 
+  const getDeletedByLabel = (entry) => {
+    const by = entry?.deletedBy;
+    if (!by) return 'Unknown';
+    return by.name || by.email || by.id || 'Unknown';
+  };
+
   return (
     <div className="manage-section">
       <div className="section-header">
@@ -241,6 +291,14 @@ export default function AdminArchive() {
             disabled={selectedIds.length === 0}
           >
             Delete Selected
+          </button>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={handleRestoreSelected}
+            disabled={selectedIds.length === 0}
+          >
+            Restore Selected
           </button>
           <button
             type="button"
@@ -290,8 +348,31 @@ export default function AdminArchive() {
         </button>
       </div>
 
+      <div style={{ marginBottom: 14 }}>
+        <input
+          type="text"
+          className="search-input"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder={`Search ${
+            activeCategory === 'all' ? 'archive items' : `${activeCategory}s`
+          } by name...`}
+          style={{
+            width: '100%',
+            maxWidth: 460,
+            padding: '10px 12px',
+            borderRadius: 8,
+            border: '1px solid #d1d5db',
+            fontSize: 14,
+            background: '#fff',
+          }}
+        />
+      </div>
+
       {visibleEntries.length === 0 ? (
-        <div className="settings-note">No archived records yet.</div>
+        <div className="settings-note">
+          {searchQuery.trim() ? 'No matching archived names found.' : 'No archived records yet.'}
+        </div>
       ) : (
         <div className="customers-table-container">
           <table className="data-table">
@@ -300,6 +381,7 @@ export default function AdminArchive() {
                 <th style={{ width: 52 }}>Select</th>
                 <th>Type</th>
                 <th>Name</th>
+                <th>Deleted By</th>
                 <th>Deleted At</th>
                 <th>Actions</th>
               </tr>
@@ -316,6 +398,7 @@ export default function AdminArchive() {
                   </td>
                   <td style={{ textTransform: 'capitalize' }}>{entry.type || 'item'}</td>
                   <td>{entry.name || 'Unnamed'}</td>
+                  <td>{getDeletedByLabel(entry)}</td>
                   <td>
                     {entry.archivedAt
                       ? new Date(entry.archivedAt).toLocaleString()

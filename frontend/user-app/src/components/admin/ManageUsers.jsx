@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import '../../styles/admin/ManageUsers.css'
 import { t } from '../../i18n/appStrings.js'
 import { addArchiveEntry } from '../../utils/archiveService.js'
+import ConfirmDialog from './ConfirmDialog.jsx'
 
 const API_URL = 'http://localhost:5000';
 
@@ -23,6 +24,7 @@ export default function ManageUsers({ currentUser, language = 'English' }) {
   });
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('');
+  const [confirmState, setConfirmState] = useState({ open: false, mode: '', item: null });
 
   useEffect(() => {
     fetchUsers();
@@ -147,10 +149,7 @@ export default function ManageUsers({ currentUser, language = 'English' }) {
     setShowForm(true);
   };
 
-  const startEdit = (user) => {
-    const confirmed = window.confirm(`Do you want to edit "${user.name}"?`);
-    if (!confirmed) return;
-
+  const openEditForm = (user) => {
     setEditingUser(user);
     setFormData({
       name: user.name || '',
@@ -168,10 +167,7 @@ export default function ManageUsers({ currentUser, language = 'English' }) {
     setShowForm(false);
   };
 
-  const handleDelete = async (user) => {
-    const confirmed = window.confirm(`Are you sure you want to delete "${user.name}"?`);
-    if (!confirmed) return;
-
+  const deleteUser = async (user) => {
     try {
       setLoading(true);
       setMessage('');
@@ -184,7 +180,7 @@ export default function ManageUsers({ currentUser, language = 'English' }) {
       let data = {};
       try {
         data = await response.json();
-      } catch (e) {
+      } catch {
         // ignore non-json
       }
 
@@ -192,6 +188,11 @@ export default function ManageUsers({ currentUser, language = 'English' }) {
         addArchiveEntry({
           type: 'user',
           name: user.name || 'Unknown User',
+          deletedBy: {
+            id: currentUser?.id || null,
+            name: currentUser?.name || null,
+            email: currentUser?.email || null,
+          },
           details: {
             email: user.email || null,
             role: user.role || null,
@@ -217,6 +218,21 @@ export default function ManageUsers({ currentUser, language = 'English' }) {
       setMessageType('error');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const openConfirm = (mode, item) => setConfirmState({ open: true, mode, item });
+  const closeConfirm = () => setConfirmState({ open: false, mode: '', item: null });
+  const handleConfirm = () => {
+    if (!confirmState.item) return closeConfirm();
+    if (confirmState.mode === 'edit') {
+      openEditForm(confirmState.item);
+      closeConfirm();
+      return;
+    }
+    if (confirmState.mode === 'delete') {
+      deleteUser(confirmState.item);
+      closeConfirm();
     }
   };
 
@@ -362,7 +378,7 @@ export default function ManageUsers({ currentUser, language = 'English' }) {
                       type="button"
                       className="btn-secondary"
                       style={{ marginRight: 8 }}
-                      onClick={() => startEdit(u)}
+                      onClick={() => openConfirm('edit', u)}
                     >
                       {tr('common_edit')}
                     </button>
@@ -370,7 +386,7 @@ export default function ManageUsers({ currentUser, language = 'English' }) {
                       type="button"
                       className="btn-secondary"
                       style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' }}
-                      onClick={() => handleDelete(u)}
+                      onClick={() => openConfirm('delete', u)}
                     >
                       {tr('common_delete')}
                     </button>
@@ -405,6 +421,19 @@ export default function ManageUsers({ currentUser, language = 'English' }) {
           </button>
         </div>
       )}
+      <ConfirmDialog
+        open={confirmState.open}
+        title={confirmState.mode === 'delete' ? 'Delete Item' : 'Edit Item'}
+        message={
+          confirmState.mode === 'delete'
+            ? `Are you sure you want to delete this?\n${confirmState.item?.name || ''}`
+            : `Are you sure you want to edit this?\n${confirmState.item?.name || ''}`
+        }
+        confirmLabel={confirmState.mode === 'delete' ? 'Delete' : 'Edit'}
+        tone={confirmState.mode === 'delete' ? 'danger' : 'default'}
+        onConfirm={handleConfirm}
+        onCancel={closeConfirm}
+      />
     </div>
   );
 }

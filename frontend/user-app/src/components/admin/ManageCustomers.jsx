@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react'
 import '../../styles/admin/ManageCustomers.css'
 import { t } from '../../i18n/appStrings.js'
 import { addArchiveEntry } from '../../utils/archiveService.js'
+import ConfirmDialog from './ConfirmDialog.jsx'
 
 const API_URL = 'http://localhost:5000';
 
-export default function ManageCustomers({ language = 'English' }) {
+export default function ManageCustomers({ language = 'English', currentUser }) {
   const tr = (key) => t(key, language);
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -21,6 +22,7 @@ export default function ManageCustomers({ language = 'English' }) {
   });
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('');
+  const [confirmState, setConfirmState] = useState({ open: false, mode: '', item: null });
 
   useEffect(() => {
     fetchCustomers();
@@ -75,7 +77,7 @@ export default function ManageCustomers({ language = 'English' }) {
         try {
           const errorData = await response.json();
           errorMessage = errorData.message || errorMessage;
-        } catch (parseError) {
+        } catch {
           errorMessage = response.statusText || errorMessage;
         }
         throw new Error(errorMessage);
@@ -125,10 +127,7 @@ export default function ManageCustomers({ language = 'English' }) {
     setShowForm(true);
   };
 
-  const startEdit = (customer) => {
-    const confirmed = window.confirm(`Do you want to edit "${customer.name}"?`);
-    if (!confirmed) return;
-
+  const openEditForm = (customer) => {
     setMessage('');
     setMessageType('');
     setEditingCustomer(customer);
@@ -146,10 +145,7 @@ export default function ManageCustomers({ language = 'English' }) {
     setShowForm(false);
   };
 
-  const handleDelete = async (customer) => {
-    const confirmed = window.confirm(`Are you sure you want to delete "${customer.name}"?`);
-    if (!confirmed) return;
-
+  const deleteCustomer = async (customer) => {
     try {
       setLoading(true);
       setMessage('');
@@ -162,7 +158,7 @@ export default function ManageCustomers({ language = 'English' }) {
       let data = {};
       try {
         data = await response.json();
-      } catch (e) {
+      } catch {
         // ignore non-json
       }
 
@@ -170,6 +166,11 @@ export default function ManageCustomers({ language = 'English' }) {
         addArchiveEntry({
           type: 'customer',
           name: customer.name || 'Unknown Customer',
+          deletedBy: {
+            id: currentUser?.id || null,
+            name: currentUser?.name || null,
+            email: currentUser?.email || null,
+          },
           details: {
             email: customer.email || null,
             phone_number: customer.phone_number || null,
@@ -195,6 +196,21 @@ export default function ManageCustomers({ language = 'English' }) {
       setMessageType('error');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const openConfirm = (mode, item) => setConfirmState({ open: true, mode, item });
+  const closeConfirm = () => setConfirmState({ open: false, mode: '', item: null });
+  const handleConfirm = () => {
+    if (!confirmState.item) return closeConfirm();
+    if (confirmState.mode === 'edit') {
+      openEditForm(confirmState.item);
+      closeConfirm();
+      return;
+    }
+    if (confirmState.mode === 'delete') {
+      deleteCustomer(confirmState.item);
+      closeConfirm();
     }
   };
 
@@ -313,14 +329,14 @@ export default function ManageCustomers({ language = 'English' }) {
                       type="button"
                       className="btn-secondary"
                       style={{ marginRight: 8 }}
-                      onClick={() => startEdit(customer)}
+                      onClick={() => openConfirm('edit', customer)}
                     >
                       {tr('common_edit')}
                     </button>
                     <button
                       type="button"
                       className="btn-danger"
-                      onClick={() => handleDelete(customer)}
+                      onClick={() => openConfirm('delete', customer)}
                     >
                       {tr('common_delete')}
                     </button>
@@ -355,6 +371,19 @@ export default function ManageCustomers({ language = 'English' }) {
           </button>
         </div>
       )}
+      <ConfirmDialog
+        open={confirmState.open}
+        title={confirmState.mode === 'delete' ? 'Delete Item' : 'Edit Item'}
+        message={
+          confirmState.mode === 'delete'
+            ? `Are you sure you want to delete this?\n${confirmState.item?.name || ''}`
+            : `Are you sure you want to edit this?\n${confirmState.item?.name || ''}`
+        }
+        confirmLabel={confirmState.mode === 'delete' ? 'Delete' : 'Edit'}
+        tone={confirmState.mode === 'delete' ? 'danger' : 'default'}
+        onConfirm={handleConfirm}
+        onCancel={closeConfirm}
+      />
     </div>
   );
 }

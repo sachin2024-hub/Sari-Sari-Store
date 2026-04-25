@@ -5,7 +5,14 @@ import { getLandingContent } from '../i18n/appStrings.js';
 export default function LandingPage({ onOpenLogin, language = 'English' }) {
   const content = useMemo(() => getLandingContent(language), [language]);
   const featuresRef = useRef(null);
-  const [featuresVisible, setFeaturesVisible] = useState(false);
+  const prefersReduced = useMemo(() => {
+    return (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    );
+  }, []);
+
+  const [featuresVisible, setFeaturesVisible] = useState(prefersReduced);
 
   const features = useMemo(() => content.features, [content]);
 
@@ -13,12 +20,7 @@ export default function LandingPage({ onOpenLogin, language = 'English' }) {
     const el = featuresRef.current;
     if (!el) return undefined;
 
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
     if (prefersReduced) {
-      setFeaturesVisible(true);
       return undefined;
     }
 
@@ -34,33 +36,40 @@ export default function LandingPage({ onOpenLogin, language = 'English' }) {
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [prefersReduced]);
 
   return (
-    <div className="landing-page landing-page-simple">
-      <header className="landing-top-bar" aria-label="Top navigation">
-        <div className="landing-container landing-top-bar-inner">
-          <button
-            type="button"
-            className="landing-top-login"
-            onClick={onOpenLogin}
-          >
+    <div className="landing-page">
+      <header className="landing-nav" aria-label="Top navigation">
+        <div className="landing-container landing-nav-inner">
+          <div className="landing-logo-wrap landing-animate-in landing-delay-0" aria-label="Brand">
+            <span className="landing-logo-icon" aria-hidden="true">🏪</span>
+            <span className="landing-logo-text">Sari-Sari Store</span>
+          </div>
+
+          <button type="button" className="landing-nav-login landing-animate-in landing-delay-1" onClick={onOpenLogin}>
             {content.login}
           </button>
         </div>
       </header>
 
-      <main className="landing-simple-main">
-        <section className="landing-hero landing-hero-simple" aria-label="Hero section">
-          <div className="landing-container landing-hero-simple-inner">
-            <div className="landing-hero-center landing-hero-copy landing-hero-copy-centered">
-              <div className="landing-hero-badge" aria-hidden="true">
+      <main>
+        <section className="landing-hero" aria-label="Hero section">
+          <div className="landing-container landing-hero-inner">
+            <div className="landing-hero-content landing-animate-in landing-delay-1">
+              <div className="landing-hero-badge landing-animate-in landing-delay-2" aria-hidden="true">
                 {content.heroBadge}
               </div>
-              <h1 className="landing-hero-title landing-hero-title-simple">{content.heroTitle}</h1>
-              <p className="landing-hero-subtitle landing-hero-subtitle-simple">
+              <h1 className="landing-hero-title landing-animate-in landing-delay-3">{content.heroTitle}</h1>
+              <p className="landing-hero-subtitle landing-animate-in landing-delay-4">
                 {content.heroSubtitle}
               </p>
+            </div>
+
+            <div className="landing-hero-illustration landing-animate-in landing-delay-3" aria-hidden="true">
+              <div className="landing-hero-orb">
+                <img src="/sari_sari.jpg" alt="" className="landing-hero-orb-image" />
+              </div>
             </div>
           </div>
         </section>
@@ -68,53 +77,28 @@ export default function LandingPage({ onOpenLogin, language = 'English' }) {
         <section
           ref={featuresRef}
           id="features"
-          className={`landing-section landing-container landing-features-bottom landing-features-reveal ${
+          className={`landing-section landing-container landing-features-reveal ${
             featuresVisible ? 'landing-features-reveal--visible' : 'landing-features-reveal--pending'
           }`}
           aria-label="System Features"
         >
           <div className="landing-section-head">
             <h2 className="landing-section-title">{content.featuresTitle}</h2>
-            <p className="landing-section-subtitle">
-              {content.featuresSubtitle}
-            </p>
+            <p className="landing-section-subtitle">{content.featuresSubtitle}</p>
           </div>
 
-          <div className="landing-system-grid landing-system-grid-simple">
+          <div className="landing-system-grid">
             {features.map((f) => (
               <article key={f.title} className="landing-system-card">
-                <div className="landing-system-illustration" aria-hidden="true">
+                <div className="landing-system-icon" aria-hidden="true">
                   <span className="landing-system-emoji">{f.icon}</span>
                 </div>
-                <div className="landing-system-body">
-                  <h3 className="landing-system-title">{f.title}</h3>
-                  <p className="landing-system-desc">{f.description}</p>
-                  <div className="landing-system-badges" aria-label={`${f.title} key points`}>
-                    {f.bullets.map((b) => (
-                      <span key={b} className="landing-system-badge">
-                        {b}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+                <h3 className="landing-system-title">{f.title}</h3>
+                <p className="landing-system-desc">{f.description}</p>
               </article>
             ))}
           </div>
         </section>
-
-        <footer className="landing-footer" aria-label="Footer">
-          <div className="landing-footer-inner landing-container">
-            <div className="landing-footer-right">
-              <button
-                type="button"
-                className="landing-footer-top"
-                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              >
-                {content.backToTop}
-              </button>
-            </div>
-          </div>
-        </footer>
       </main>
     </div>
   );

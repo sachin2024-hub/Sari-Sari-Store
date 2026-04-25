@@ -4,7 +4,7 @@ import '../../styles/admin/AdminDashboard.css';
 import { t } from '../../i18n/appStrings.js';
 import { getLanguagePref, setLanguagePref } from '../../i18n/languagePrefs.js';
 
-export default function AdminSettings({ user, onLanguageChange }) {
+export default function AdminSettings({ user, onLanguageChange, allowStoreInfoEdit = true }) {
   const [language, setLanguage] = useState('Cebuano');
   const [timezone, setTimezone] = useState('GMT+8 (Philippines)');
   const [storeName, setStoreName] = useState('Sari-Sari Store');
@@ -49,7 +49,7 @@ export default function AdminSettings({ user, onLanguageChange }) {
           setMessage(data.message || 'Could not load settings');
           setMessageType('error');
         }
-      } catch (e) {
+      } catch {
         if (!cancelled) {
           setMessage('Cannot connect to server. Using defaults until the backend is running.');
           setMessageType('error');
@@ -94,8 +94,8 @@ export default function AdminSettings({ user, onLanguageChange }) {
         body: JSON.stringify({
           language,
           timezone,
-          store_name: storeName.trim(),
-          store_address: storeAddress.trim(),
+          store_name: allowStoreInfoEdit ? storeName.trim() : storeName,
+          store_address: allowStoreInfoEdit ? storeAddress.trim() : storeAddress,
           low_stock_alert: lowStockAlert,
           new_order_alert: newOrderAlert,
           new_user_alert: newUserAlert,
@@ -159,13 +159,29 @@ export default function AdminSettings({ user, onLanguageChange }) {
 
               <div className="settings-field">
                 <label>{tr('store_information_label')}</label>
-                <input value={storeName} onChange={(e) => setStoreName(e.target.value)} type="text" />
+                <input
+                  value={storeName}
+                  onChange={(e) => setStoreName(e.target.value)}
+                  type="text"
+                  disabled={!allowStoreInfoEdit}
+                />
               </div>
 
               <div className="settings-field">
                 <label>{tr('address_label')}</label>
-                <input value={storeAddress} onChange={(e) => setStoreAddress(e.target.value)} type="text" />
+                <input
+                  value={storeAddress}
+                  onChange={(e) => setStoreAddress(e.target.value)}
+                  type="text"
+                  disabled={!allowStoreInfoEdit}
+                />
               </div>
+
+              {!allowStoreInfoEdit && (
+                <div className="settings-note">
+                  Store Information and Address are admin-only fields.
+                </div>
+              )}
 
               <div className="settings-note">
                 {tr('signed_in_as')} <strong>{user?.email || user?.name || 'Admin'}</strong>
