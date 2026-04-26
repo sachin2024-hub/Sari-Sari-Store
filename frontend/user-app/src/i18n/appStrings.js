@@ -282,10 +282,19 @@ export function t(key, languageLabel) {
 
 const LANDING_CONTENT = {
   English: {
+    navHome: 'Home',
+    navAbout: 'About',
+    navFeatures: 'System Features',
     heroBadge: 'Modern • Inventory • Reports',
     heroTitle: 'Sari-Sari Store',
     heroSubtitle: 'Smart Inventory System for Daily Store Operations.',
     login: 'Login',
+    aboutTitle: 'About the System',
+    aboutSubtitle:
+      'A simple, fast, and reliable inventory system made for sari-sari store daily operations — track products, customers, and sales with less effort.',
+    dealTitle: 'Deal of the Day',
+    dealSubtitle:
+      'Featured sari-sari store items that customers often buy. You can later connect this to your real products.',
     featuresTitle: 'System Features',
     featuresSubtitle: 'Simple tools to help your team run the store faster and with less effort.',
     footerText: '',
@@ -298,10 +307,19 @@ const LANDING_CONTENT = {
     ],
   },
   Cebuano: {
+    navHome: 'Home',
+    navAbout: 'About',
+    navFeatures: 'Mga Feature sa System',
     heroBadge: 'Moderno • Inventory • Reports',
     heroTitle: 'Sari-Sari Store',
     heroSubtitle: 'Smart Inventory System for Daily Store Operations.',
     login: 'Login',
+    aboutTitle: 'Mahitungod sa System',
+    aboutSubtitle:
+      'Yano, paspas, ug kasaligan nga inventory system para sa adlaw-adlaw nga operasyon sa sari-sari store — mas sayon ang pag-track sa produkto, customer, ug sales.',
+    dealTitle: 'Deal of the Day',
+    dealSubtitle:
+      'Mga featured items sa sari-sari store nga kasagarang paliton. Pwede ni nato i-connect sa tinuod nimo nga products puhon.',
     featuresTitle: 'Mga Feature sa System',
     featuresSubtitle: 'Yano ug limpyo nga mga himan para mas paspas ang adlaw-adlaw nga operasyon sa tindahan.',
     footerText: '',
@@ -314,10 +332,19 @@ const LANDING_CONTENT = {
     ],
   },
   Filipino: {
+    navHome: 'Home',
+    navAbout: 'About',
+    navFeatures: 'Mga Feature ng System',
     heroBadge: 'Modern • Inventory • Reports',
     heroTitle: 'Sari-Sari Store',
     heroSubtitle: 'Smart Inventory System for Daily Store Operations.',
     login: 'Login',
+    aboutTitle: 'Tungkol sa System',
+    aboutSubtitle:
+      'Isang simple, mabilis, at maaasahang inventory system para sa araw-araw na operasyon ng sari-sari store — mas madali ang pag-track ng products, customers, at sales.',
+    dealTitle: 'Deal of the Day',
+    dealSubtitle:
+      'Mga featured sari-sari store items na madalas bilhin. Pwede natin itong i-connect sa tunay mong products later.',
     featuresTitle: 'Mga Feature ng System',
     featuresSubtitle: 'Malinis at simpleng tools para mas mabilis ang pang-araw-araw na operasyon ng tindahan.',
     footerText: '',
