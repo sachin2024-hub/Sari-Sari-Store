@@ -284,7 +284,7 @@ const LANDING_CONTENT = {
   English: {
     navHome: 'Home',
     navAbout: 'About',
-    navFeatures: 'System Features',
+    navFeatures: 'Features',
     heroBadge: 'Modern • Inventory • Reports',
     heroTitle: 'Sari-Sari Store',
     heroSubtitle: 'Smart Inventory System for Daily Store Operations.',
