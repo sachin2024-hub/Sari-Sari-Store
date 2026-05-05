@@ -47,7 +47,7 @@ export default function LandingPage({ onOpenLogin, language = 'English' }) {
   }, [prefersReduced]);
 
   const categories = [
-    { icon: '🍪', name: 'Snacks & Candies', desc: 'Best sellers today',   img: '/deal-snacks.jpg',       tag: 'Popular'   },
+    { icon: '🍪', name: 'Snacks & Candies', desc: 'Best sellers today',   img: '/deal-snacs.jpg',       tag: 'Popular'   },
     { icon: '🥤', name: 'Cold Drinks',       desc: 'Refreshments',         img: '/deal-drinks.jpg',       tag: 'Fresh'     },
     { icon: '🥫', name: 'Canned Goods',      desc: 'Pantry staples',       img: '/deal-canned.jpg',       tag: 'Essential' },
     { icon: '🧼', name: 'Household',         desc: 'Daily needs',          img: '/deal-household.jpg',    tag: 'Must-Have' },

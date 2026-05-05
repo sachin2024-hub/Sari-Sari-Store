@@ -17,7 +17,7 @@ export default function Dashboard({ user, onLogout }) {
       setLoading(true);
       const response = await fetch(`${API_URL}/api/users`);
       const data = await response.json();
-      
+
       if (data.ok) {
         setUsers(data.users || []);
       } else {
