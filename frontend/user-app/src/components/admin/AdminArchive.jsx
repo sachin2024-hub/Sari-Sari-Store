@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { API_URL } from '../../utils/constants.js';
 import {
   getArchiveEntries,
@@ -6,7 +6,125 @@ import {
   removeArchiveEntry,
   removeArchiveEntries,
 } from '../../utils/archiveService.js';
+import ConfirmDialog from './ConfirmDialog.jsx';
 
+/* ─── tiny inline InputDialog (styled modal for prompt replacement) ─────── */
+function InputDialog({ open, title, label, placeholder, defaultValue, onConfirm, onCancel }) {
+  const [value, setValue] = useState(defaultValue ?? '');
+  const inputRef = useRef(null);
+
+  // reset value whenever dialog opens
+  const prevOpen = useRef(false);
+  if (open && !prevOpen.current) setValue(defaultValue ?? '');
+  prevOpen.current = open;
+
+  if (!open) return null;
+
+  const handleConfirm = () => {
+    onConfirm(value);
+    setValue(defaultValue ?? '');
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter') handleConfirm();
+    if (e.key === 'Escape') onCancel();
+  };
+
+  return (
+    <div
+      className="confirm-overlay"
+      role="presentation"
+      onClick={onCancel}
+    >
+      <div
+        className="confirm-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
+        style={{ display: 'flex', flexDirection: 'column', gap: 0 }}
+      >
+        <h4 className="confirm-title">{title}</h4>
+        {label && <p className="confirm-message" style={{ marginBottom: 10 }}>{label}</p>}
+        <input
+          ref={inputRef}
+          autoFocus
+          type="text"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder ?? ''}
+          style={{
+            width: '100%',
+            padding: '10px 12px',
+            borderRadius: 8,
+            border: '1.5px solid #d1d5db',
+            fontSize: 14,
+            outline: 'none',
+            marginBottom: 18,
+            boxSizing: 'border-box',
+            transition: 'border-color 0.2s',
+          }}
+          onFocus={(e) => (e.target.style.borderColor = '#667eea')}
+          onBlur={(e) => (e.target.style.borderColor = '#d1d5db')}
+        />
+        <div className="confirm-actions">
+          <button type="button" className="confirm-btn confirm-btn-cancel" onClick={onCancel}>
+            Cancel
+          </button>
+          <button type="button" className="confirm-btn confirm-btn-primary" onClick={handleConfirm}>
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── helpers ────────────────────────────────────────────────────────────── */
+const EMPTY_DIALOG = { open: false, title: '', message: '', tone: 'default', onConfirm: null };
+const EMPTY_INPUT  = { open: false, title: '', label: '', placeholder: '', defaultValue: '', onConfirm: null };
+
+function useConfirmDialog() {
+  const [dialog, setDialog] = useState(EMPTY_DIALOG);
+
+  const askConfirm = (message, { title = 'Please Confirm', tone = 'default' } = {}) =>
+    new Promise((resolve) => {
+      setDialog({
+        open: true,
+        title,
+        message,
+        tone,
+        onConfirm: () => { setDialog(EMPTY_DIALOG); resolve(true); },
+      });
+    });
+
+  const handleCancel = () => { setDialog(EMPTY_DIALOG); };
+
+  return { dialog, askConfirm, handleCancel };
+}
+
+function useInputDialog() {
+  const [inputDlg, setInputDlg] = useState(EMPTY_INPUT);
+
+  const askInput = (title, { label = '', placeholder = '', defaultValue = '' } = {}) =>
+    new Promise((resolve) => {
+      setInputDlg({
+        open: true,
+        title,
+        label,
+        placeholder,
+        defaultValue,
+        onConfirm: (val) => { setInputDlg(EMPTY_INPUT); resolve(val); },
+      });
+    });
+
+  const handleInputCancel = () => { setInputDlg(EMPTY_INPUT); };
+
+  return { inputDlg, askInput, handleInputCancel };
+}
+
+/* ─── main component ─────────────────────────────────────────────────────── */
 export default function AdminArchive() {
   const [entries, setEntries] = useState(() => getArchiveEntries());
   const [message, setMessage] = useState('');
@@ -15,6 +133,9 @@ export default function AdminArchive() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [selectedIds, setSelectedIds] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const { dialog, askConfirm, handleCancel } = useConfirmDialog();
+  const { inputDlg, askInput, handleInputCancel } = useInputDialog();
 
   const sortedEntries = useMemo(
     () =>
@@ -136,8 +257,9 @@ export default function AdminArchive() {
     }
 
     if (!skipConfirm) {
-      const confirmed = window.confirm(
-        `Restore "${entry.name || 'this item'}" back to active records?`
+      const confirmed = await askConfirm(
+        `Restore "${entry.name || 'this item'}" back to active records?`,
+        { title: 'Restore Record' }
       );
       if (!confirmed) return;
     }
@@ -160,9 +282,13 @@ export default function AdminArchive() {
             setRestoringId('');
             return false;
           }
-          const tempEmail = window.prompt(
-            `Enter email for "${entry.name || 'this user'}" to restore:`,
-            ''
+          const tempEmail = await askInput(
+            `Enter Email`,
+            {
+              label: `Enter email for "${entry.name || 'this user'}" to restore:`,
+              placeholder: 'user@example.com',
+              defaultValue: '',
+            }
           );
           if (!tempEmail) {
             setRestoringId('');
@@ -173,10 +299,14 @@ export default function AdminArchive() {
 
         const tempPassword = skipConfirm
           ? defaultUserPassword || '1234'
-          : window.prompt(
-              `Set a temporary password for "${entry.name || 'this user'}" (min 4 chars):`,
-              '1234'
-            );
+          : await askInput(
+            `Set Temporary Password`,
+            {
+              label: `Set a temporary password for "${entry.name || 'this user'}" (min 4 chars):`,
+              placeholder: '••••',
+              defaultValue: '1234',
+            }
+          );
         if (!tempPassword) {
           setRestoringId('');
           return false;
@@ -224,8 +354,9 @@ export default function AdminArchive() {
     const selectedEntries = visibleEntries.filter((entry) => selectedIds.includes(entry.id));
     if (selectedEntries.length === 0) return;
 
-    const confirmed = window.confirm(
-      `Restore ${selectedEntries.length} selected archived item(s)?`
+    const confirmed = await askConfirm(
+      `Restore ${selectedEntries.length} selected archived item(s)?`,
+      { title: 'Restore Selected' }
     );
     if (!confirmed) return;
 
@@ -241,8 +372,11 @@ export default function AdminArchive() {
     }
   };
 
-  const handleClearAll = () => {
-    const confirmed = window.confirm('Are you sure you want to clear all archived items?');
+  const handleClearAll = async () => {
+    const confirmed = await askConfirm(
+      'Are you sure you want to clear all archived items?',
+      { title: 'Clear Archive', tone: 'danger' }
+    );
     if (!confirmed) return;
     clearArchiveEntries();
     setEntries([]);
@@ -251,10 +385,11 @@ export default function AdminArchive() {
     setMessageType('success');
   };
 
-  const handleDeleteSelected = () => {
+  const handleDeleteSelected = async () => {
     if (selectedIds.length === 0) return;
-    const confirmed = window.confirm(
-      `Delete ${selectedIds.length} selected archived item(s)? This cannot be undone.`
+    const confirmed = await askConfirm(
+      `Delete ${selectedIds.length} selected archived item(s)? This cannot be undone.`,
+      { title: 'Delete Selected', tone: 'danger' }
     );
     if (!confirmed) return;
 
@@ -273,6 +408,29 @@ export default function AdminArchive() {
 
   return (
     <div className="manage-section">
+      {/* Custom Confirm Dialog */}
+      <ConfirmDialog
+        open={dialog.open}
+        title={dialog.title}
+        message={dialog.message}
+        tone={dialog.tone}
+        confirmLabel="OK"
+        cancelLabel="Cancel"
+        onConfirm={dialog.onConfirm}
+        onCancel={handleCancel}
+      />
+
+      {/* Custom Input Dialog (replaces window.prompt) */}
+      <InputDialog
+        open={inputDlg.open}
+        title={inputDlg.title}
+        label={inputDlg.label}
+        placeholder={inputDlg.placeholder}
+        defaultValue={inputDlg.defaultValue}
+        onConfirm={inputDlg.onConfirm}
+        onCancel={handleInputCancel}
+      />
+
       <div className="section-header">
         <h3>Archive</h3>
         <div className="header-buttons">
@@ -354,9 +512,8 @@ export default function AdminArchive() {
           className="search-input"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder={`Search ${
-            activeCategory === 'all' ? 'archive items' : `${activeCategory}s`
-          } by name...`}
+          placeholder={`Search ${activeCategory === 'all' ? 'archive items' : `${activeCategory}s`
+            } by name...`}
           style={{
             width: '100%',
             maxWidth: 460,
