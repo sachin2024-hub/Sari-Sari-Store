@@ -6,12 +6,18 @@ import ViewSoldOut from './ViewSoldOut.jsx'
 import ViewCustomers from './ViewCustomers.jsx'
 import ViewDiscount from './ViewDiscount.jsx'
 import AdminSettings from '../admin/AdminSettings.jsx'
+import ConfirmDialog from '../admin/ConfirmDialog.jsx'
 import { t } from '../../i18n/appStrings.js'
 
 export default function CashierDashboard({ user, onLogout, language = 'English', onLanguageChange }) {
   const [activeMenu, setActiveMenu] = useState('new-sale');
   const [collapsed, setCollapsed] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const tr = (key) => t(key, language);
+
+  const handleLogoutClick = () => setShowLogoutConfirm(true);
+  const handleLogoutConfirm = () => { setShowLogoutConfirm(false); onLogout(); };
+  const handleLogoutCancel = () => setShowLogoutConfirm(false);
 
   const menuItems = [
     { id: 'new-sale', label: tr('nav_new_sale'), icon: '🛒' },
@@ -75,7 +81,7 @@ export default function CashierDashboard({ user, onLogout, language = 'English',
         </nav>
 
         <div className="sidebar-footer">
-          <button className="logout-btn" onClick={onLogout}>
+          <button className="logout-btn" onClick={handleLogoutClick}>
             <span className="logout-icon">🚪</span>
             <span>{tr('nav_logout')}</span>
           </button>
@@ -108,6 +114,16 @@ export default function CashierDashboard({ user, onLogout, language = 'English',
           {renderContent()}
         </div>
       </div>
+      <ConfirmDialog
+        open={showLogoutConfirm}
+        title="Logout Confirmation"
+        message="Are you sure you want to log out?"
+        confirmLabel="Logout"
+        cancelLabel="Cancel"
+        tone="danger"
+        onConfirm={handleLogoutConfirm}
+        onCancel={handleLogoutCancel}
+      />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ConfirmDialog from './ConfirmDialog.jsx'
 import '../../styles/admin/AdminDashboard.css'
 import ManageProducts from './ManageProducts.jsx'
 import ManageCustomers from './ManageCustomers.jsx'
@@ -13,7 +14,12 @@ import { t } from '../../i18n/appStrings.js'
 export default function AdminDashboard({ user, onLogout, language = 'English', onLanguageChange }) {
   const [activeMenu, setActiveMenu] = useState('dashboard');
   const [collapsed, setCollapsed] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const tr = (key) => t(key, language);
+
+  const handleLogoutClick = () => setShowLogoutConfirm(true);
+  const handleLogoutConfirm = () => { setShowLogoutConfirm(false); onLogout(); };
+  const handleLogoutCancel = () => setShowLogoutConfirm(false);
 
   const mainMenuItems = [
     { id: 'dashboard', label: tr('nav_dashboard'), icon: '📊' },
@@ -110,7 +116,7 @@ export default function AdminDashboard({ user, onLogout, language = 'English', o
         </nav>
 
         <div className="sidebar-footer">
-          <button className="logout-btn" onClick={onLogout}>
+          <button className="logout-btn" onClick={handleLogoutClick}>
             <span className="logout-icon">🚪</span>
             <span>{tr('nav_logout')}</span>
           </button>
@@ -143,6 +149,16 @@ export default function AdminDashboard({ user, onLogout, language = 'English', o
           {renderContent()}
         </div>
       </div>
+      <ConfirmDialog
+        open={showLogoutConfirm}
+        title="Logout Confirmation"
+        message="Are you sure you want to log out?"
+        confirmLabel="Logout"
+        cancelLabel="Cancel"
+        tone="danger"
+        onConfirm={handleLogoutConfirm}
+        onCancel={handleLogoutCancel}
+      />
     </div>
   );
 }
