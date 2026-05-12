@@ -351,30 +351,56 @@ export default function InventoryMonitoring({ language = 'English' }) {
           <p style={{ margin: '6px 0 12px', fontSize: 13, color: '#6b7280' }}>
             Current stock levels for top products.
           </p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {stockByProduct.length === 0 ? (
-              <div style={{ fontSize: 13, color: '#9ca3af' }}>No products yet.</div>
-            ) : (
-              stockByProduct.map((item) => (
-                <div key={item.name}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
-                    <span style={{ color: '#374151', fontWeight: 600 }}>{item.name}</span>
-                    <span style={{ color: '#111827', fontWeight: 700 }}>{item.stock}</span>
-                  </div>
-                  <div style={{ height: 10, background: '#f3f4f6', borderRadius: 999 }}>
+          {stockByProduct.length === 0 ? (
+            <div style={{ fontSize: 13, color: '#9ca3af' }}>No products yet.</div>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, height: 160, paddingTop: 24, position: 'relative' }}>
+              {stockByProduct.map((item, idx) => {
+                const colors = [
+                  'linear-gradient(180deg,#34d399 0%,#10b981 100%)',
+                  'linear-gradient(180deg,#60a5fa 0%,#3b82f6 100%)',
+                  'linear-gradient(180deg,#f472b6 0%,#ec4899 100%)',
+                  'linear-gradient(180deg,#fb923c 0%,#f97316 100%)',
+                  'linear-gradient(180deg,#a78bfa 0%,#7c3aed 100%)',
+                  'linear-gradient(180deg,#facc15 0%,#eab308 100%)',
+                ];
+                return (
+                  <div
+                    key={item.name}
+                    style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}
+                    title={`${item.name}: ${item.stock} units`}
+                  >
+                    <div style={{ fontSize: 11, fontWeight: 700, color: '#374151', marginBottom: 4 }}>{item.stock}</div>
                     <div
                       style={{
-                        width: `${item.widthPct}%`,
-                        height: '100%',
-                        borderRadius: 999,
-                        background: 'linear-gradient(90deg, #34d399 0%, #10b981 100%)',
+                        width: '100%',
+                        height: `${item.widthPct}%`,
+                        minHeight: 10,
+                        borderRadius: '6px 6px 0 0',
+                        background: colors[idx % colors.length],
+                        transition: 'height 0.4s ease',
                       }}
                     />
+                    <div
+                      style={{
+                        fontSize: 10,
+                        color: '#6b7280',
+                        marginTop: 6,
+                        textAlign: 'center',
+                        maxWidth: '100%',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        width: '100%',
+                      }}
+                    >
+                      {item.name}
+                    </div>
                   </div>
-                </div>
-              ))
-            )}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -553,23 +579,8 @@ export default function InventoryMonitoring({ language = 'English' }) {
                     <td>{p.name}</td>
                     <td>₱{Number(p.price).toFixed(2)}</td>
                     <td>
-                      <div style={{ minWidth: 130 }}>
-                        <div style={{ fontSize: 12, fontWeight: 700, color: '#374151', marginBottom: 4 }}>
-                          {stock} units
-                        </div>
-                        <div style={{ height: 8, background: '#e5e7eb', borderRadius: 999 }}>
-                          <div
-                            style={{
-                              width: `${Math.min(100, Math.max(0, stock))}%`,
-                              height: '100%',
-                              borderRadius: 999,
-                              background: 'linear-gradient(90deg, #60a5fa 0%, #4f46e5 100%)',
-                            }}
-                          />
-                        </div>
-                        <div style={{ fontSize: 11, color: '#6b7280', marginTop: 4 }}>
-                          {Math.min(100, Math.max(0, stock))}%
-                        </div>
+                      <div style={{ minWidth: 80, fontSize: 13, fontWeight: 700, color: '#374151' }}>
+                        {stock} units
                       </div>
                     </td>
                     <td>{reorder}</td>
