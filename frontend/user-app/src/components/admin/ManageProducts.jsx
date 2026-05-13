@@ -32,6 +32,8 @@ export default function ManageProducts({ language = 'English', currentUser }) {
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('');
   const [confirmState, setConfirmState] = useState({ open: false, mode: '', item: null });
+  const pageSize = 5;
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     fetchProducts();
@@ -45,6 +47,7 @@ export default function ManageProducts({ language = 'English', currentUser }) {
       
       if (data.ok) {
         setProducts(data.products || []);
+        setPage(1);
       }
     } catch (err) {
       console.error('Error fetching products:', err);
@@ -396,7 +399,7 @@ export default function ManageProducts({ language = 'English', currentUser }) {
               </tr>
             </thead>
             <tbody>
-              {products.map((product) => (
+              {products.slice((page - 1) * pageSize, page * pageSize).map((product) => (
                 <tr key={product.id}>
                   <td className="product-name">{product.name}</td>
                   <td>₱{parseFloat(product.price).toFixed(2)}</td>
@@ -432,6 +435,30 @@ export default function ManageProducts({ language = 'English', currentUser }) {
           </table>
         )}
       </div>
+
+      {products.length > pageSize && (
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 16, alignItems: 'center' }}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page === 1}
+          >
+            {tr('common_prev')}
+          </button>
+          <span style={{ fontWeight: 800, color: '#374151' }}>
+            Page {page} / {Math.max(1, Math.ceil(products.length / pageSize))}
+          </span>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => setPage((p) => Math.min(Math.max(1, Math.ceil(products.length / pageSize)), p + 1))}
+            disabled={page === Math.max(1, Math.ceil(products.length / pageSize))}
+          >
+            {tr('common_next')}
+          </button>
+        </div>
+      )}
       <ConfirmDialog
         open={confirmState.open}
         title={confirmState.mode === 'delete' ? 'Delete Item' : 'Edit Item'}

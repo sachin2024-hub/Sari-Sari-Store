@@ -1,39 +1,18 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useEffect, useMemo, useCallback, useState } from 'react';
 import { API_URL } from '../../utils/constants.js';
 import '../../styles/admin/ManageProducts.css';
 import { t } from '../../i18n/appStrings.js';
-import ConfirmDialog from './ConfirmDialog.jsx';
 
 export default function InventoryMonitoring({ language = 'English' }) {
   const tr = (key) => t(key, language);
-  const normalizeNonNegativeInt = (value) => {
-    if (value === '') return '';
-    const parsed = Number(value);
-    if (Number.isNaN(parsed)) return '';
-    return String(Math.max(0, Math.floor(parsed)));
-  };
   const [products, setProducts] = useState([]);
   const [lowStockAlertEnabled, setLowStockAlertEnabled] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [showForm, setShowForm] = useState(false);
-  const [editingProduct, setEditingProduct] = useState(null);
   const [salesSummary, setSalesSummary] = useState({ transactionCount: 0, totalRevenue: 0, totalDiscount: 0 });
   const [salesRows, setSalesRows] = useState([]);
   const pageSize = 15;
   const [page, setPage] = useState(1);
-  const [confirmState, setConfirmState] = useState({ open: false, mode: '', item: null });
-  const [formData, setFormData] = useState({
-    name: '',
-    barcode: '',
-    category_id: '',
-    description: '',
-    price: '',
-    cost: '',
-    stock_quantity: '',
-    reorder_point: '10',
-    unit: 'piece'
-  });
 
   const fetchProducts = useCallback(async () => {
     try {
@@ -150,113 +129,7 @@ export default function InventoryMonitoring({ language = 'English' }) {
     }));
   }, [salesRows]);
 
-  const openEditForm = (product) => {
-    setEditingProduct(product);
-    setFormData({
-      name: product.name || '',
-      barcode: product.barcode || '',
-      category_id: product.category_id || '',
-      description: product.description || '',
-      price: product.price ?? '',
-      cost: product.cost ?? '',
-      stock_quantity: normalizeNonNegativeInt(product.stock_quantity ?? ''),
-      reorder_point: product.reorder_point ?? '10',
-      unit: product.unit || 'piece'
-    });
-    setShowForm(true);
-  };
 
-  const handleCancel = () => {
-    setEditingProduct(null);
-    setShowForm(false);
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-
-    if (!formData.name || !formData.price || formData.stock_quantity === '') {
-      setError('Name, price, and stock quantity are required');
-      return;
-    }
-
-    const safeStockQuantity = Math.max(0, parseInt(formData.stock_quantity, 10) || 0);
-    const payload = {
-      ...formData,
-      stock_quantity: safeStockQuantity,
-    };
-
-    try {
-      setLoading(true);
-      const response = await fetch(`${API_URL}/api/products/${editingProduct.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      let data = {};
-      try {
-        data = await response.json();
-      } catch {
-        // ignore
-      }
-
-      if (response.ok && data.ok !== false) {
-        setError('');
-        setShowForm(false);
-        setEditingProduct(null);
-        fetchProducts();
-      } else {
-        setError((data && data.message) || 'Failed to update product');
-      }
-    } catch (err) {
-      console.error('Error updating product:', err);
-      setError('Unable to update product. Please check if backend is running.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const deleteProduct = async (product) => {
-    try {
-      setLoading(true);
-      setError('');
-      const response = await fetch(`${API_URL}/api/products/${product.id}`, { method: 'DELETE' });
-
-      let data = {};
-      try {
-        data = await response.json();
-      } catch {
-        // ignore
-      }
-
-      if (response.ok && data.ok !== false) {
-        fetchProducts();
-      } else {
-        setError((data && data.message) || 'Failed to delete product');
-      }
-    } catch (err) {
-      console.error('Error deleting product:', err);
-      setError('Unable to delete product. Please check if backend is running.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const openConfirm = (mode, item) => setConfirmState({ open: true, mode, item });
-  const closeConfirm = () => setConfirmState({ open: false, mode: '', item: null });
-  const handleConfirm = () => {
-    if (!confirmState.item) return closeConfirm();
-    if (confirmState.mode === 'edit') {
-      openEditForm(confirmState.item);
-      closeConfirm();
-      return;
-    }
-    if (confirmState.mode === 'delete') {
-      deleteProduct(confirmState.item);
-      closeConfirm();
-    }
-  };
 
   const totalPages = Math.max(1, Math.ceil(products.length / pageSize));
   const paginatedProducts = products.slice((page - 1) * pageSize, page * pageSize);
@@ -413,127 +286,7 @@ export default function InventoryMonitoring({ language = 'English' }) {
         </div>
       )}
 
-      {showForm && editingProduct && (
-        <form className="product-form" onSubmit={handleSubmit} style={{ marginBottom: 24 }}>
-          <div className="section-header" style={{ marginBottom: 16 }}>
-            <h3 style={{ margin: 0, fontSize: 18 }}>{tr('common_edit')}</h3>
-            <button type="button" className="btn-secondary" onClick={handleCancel}>
-              {`✕ ${tr('common_cancel')}`}
-            </button>
-          </div>
 
-          <div className="form-row">
-            <div className="form-group">
-              <label>Product Name *</label>
-              <input
-                type="text"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                required
-              />
-            </div>
-            <div className="form-group">
-              <label>Barcode (Optional)</label>
-              <input
-                type="text"
-                value={formData.barcode}
-                onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label>Price (₱) *</label>
-              <input
-                type="number"
-                step="0.01"
-                value={formData.price}
-                onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                required
-              />
-            </div>
-            <div className="form-group">
-              <label>Cost (₱) (Optional)</label>
-              <input
-                type="number"
-                step="0.01"
-                value={formData.cost}
-                onChange={(e) => setFormData({ ...formData, cost: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label>Stock Quantity *</label>
-              <input
-                type="number"
-                min="0"
-                value={formData.stock_quantity}
-                onChange={(e) => setFormData({ ...formData, stock_quantity: normalizeNonNegativeInt(e.target.value) })}
-                required
-              />
-              <div style={{ marginTop: 8 }}>
-                <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 4 }}>
-                  Stock Progress: {Math.min(100, Math.max(0, parseInt(formData.stock_quantity || '0', 10) || 0))}%
-                </div>
-                <div style={{ height: 8, background: '#e5e7eb', borderRadius: 999 }}>
-                  <div
-                    style={{
-                      height: '100%',
-                      borderRadius: 999,
-                      width: `${Math.min(100, Math.max(0, parseInt(formData.stock_quantity || '0', 10) || 0))}%`,
-                      background: 'linear-gradient(90deg, #34d399 0%, #10b981 100%)',
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-            <div className="form-row-inline">
-              <div className="form-group">
-                <label>Reorder Point</label>
-                <input
-                  type="number"
-                  value={formData.reorder_point}
-                  onChange={(e) => setFormData({ ...formData, reorder_point: e.target.value })}
-                />
-              </div>
-              <div className="form-group">
-                <label>Unit</label>
-                <select value={formData.unit} onChange={(e) => setFormData({ ...formData, unit: e.target.value })}>
-                  <option value="piece">Piece</option>
-                  <option value="pack">Pack</option>
-                  <option value="bottle">Bottle</option>
-                  <option value="box">Box</option>
-                  <option value="kg">Kilogram</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label>Description (Optional)</label>
-            <textarea
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              rows="3"
-            />
-          </div>
-
-          {error && (
-            <div className={`form-message ${'error'}`} style={{ marginTop: 8 }}>
-              {error}
-            </div>
-          )}
-
-          <div className="form-actions">
-            <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? 'Saving...' : tr('common_save_changes')}
-            </button>
-          </div>
-        </form>
-      )}
 
       {loading ? (
         <div className="loading-state">Loading inventory...</div>
@@ -552,7 +305,6 @@ export default function InventoryMonitoring({ language = 'English' }) {
                 <th>Reorder Point</th>
                 <th>Unit</th>
                 <th>Status</th>
-                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -586,24 +338,6 @@ export default function InventoryMonitoring({ language = 'English' }) {
                     <td>{reorder}</td>
                     <td>{p.unit || 'piece'}</td>
                     <td><span style={statusStyle}>{status}</span></td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        style={{ marginRight: 8 }}
-                        onClick={() => openConfirm('edit', p)}
-                      >
-                        {tr('common_edit')}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' }}
-                        onClick={() => openConfirm('delete', p)}
-                      >
-                        {tr('common_delete')}
-                      </button>
-                    </td>
                   </tr>
                 );
               })}
@@ -635,19 +369,6 @@ export default function InventoryMonitoring({ language = 'English' }) {
           )}
         </div>
       )}
-      <ConfirmDialog
-        open={confirmState.open}
-        title={confirmState.mode === 'delete' ? 'Delete Item' : 'Edit Item'}
-        message={
-          confirmState.mode === 'delete'
-            ? `Are you sure you want to delete this?\n${confirmState.item?.name || ''}`
-            : `Are you sure you want to edit this?\n${confirmState.item?.name || ''}`
-        }
-        confirmLabel={confirmState.mode === 'delete' ? 'Delete' : 'Edit'}
-        tone={confirmState.mode === 'delete' ? 'danger' : 'default'}
-        onConfirm={handleConfirm}
-        onCancel={closeConfirm}
-      />
     </div>
   );
 }

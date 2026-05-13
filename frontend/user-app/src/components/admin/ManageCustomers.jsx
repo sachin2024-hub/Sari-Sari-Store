@@ -12,7 +12,7 @@ export default function ManageCustomers({ language = 'English', currentUser }) {
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState(null);
-  const pageSize = 15;
+  const pageSize = 5;
   const [page, setPage] = useState(1);
   const [formData, setFormData] = useState({
     name: '',

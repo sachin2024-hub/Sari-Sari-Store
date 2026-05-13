@@ -12,7 +12,7 @@ export default function ManageUsers({ currentUser, language = 'English' }) {
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
-  const pageSize = 15;
+  const pageSize = 5;
   const [page, setPage] = useState(1);
   const [formData, setFormData] = useState({
     name: '',
