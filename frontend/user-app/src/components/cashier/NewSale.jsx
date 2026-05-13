@@ -10,7 +10,7 @@ export default function NewSale({ user, language = 'English' }) {
   const [quantity, setQuantity] = useState(1);
   const [cart, setCart] = useState([]);
 
-  const [selectedCustomerId, setSelectedCustomerId] = useState("");
+  const [selectedCustomerId, setSelectedCustomerId] = useState("walkin");
   const [newCustomerName, setNewCustomerName] = useState("");
   const [newCustomerPhone, setNewCustomerPhone] = useState("");
 
@@ -121,14 +121,9 @@ export default function NewSale({ user, language = 'English' }) {
       return;
     }
 
-    if (!selectedCustomerId && !newCustomerName) {
-      setMessage("Please select a customer or enter a new customer name.");
-      setMessageType("error");
-      return;
-    }
-
     setLoading(true);
     try {
+      const isWalkin = selectedCustomerId === 'walkin' || !selectedCustomerId;
       const payload = {
         items: cart.map((item) => ({
           product_id: item.id,
@@ -138,8 +133,8 @@ export default function NewSale({ user, language = 'English' }) {
           price: item.price,
           name: item.name,
         })),
-        customer_id: selectedCustomerId || null,
-        new_customer: !selectedCustomerId && newCustomerName
+        customer_id: isWalkin ? null : (selectedCustomerId || null),
+        new_customer: !isWalkin && !selectedCustomerId && newCustomerName
           ? { name: newCustomerName, phone_number: newCustomerPhone || null }
           : null,
         cashier_id: user?.id || null,
@@ -160,7 +155,7 @@ export default function NewSale({ user, language = 'English' }) {
         setCart([]);
         setSelectedProductId("");
         setQuantity(1);
-        setSelectedCustomerId("");
+        setSelectedCustomerId("walkin");
         setNewCustomerName("");
         setNewCustomerPhone("");
         setMessage("Transaction completed successfully. Stock updated.");
@@ -296,7 +291,8 @@ export default function NewSale({ user, language = 'English' }) {
             value={selectedCustomerId}
             onChange={(e) => setSelectedCustomerId(e.target.value)}
           >
-            <option value="">Select existing customer</option>
+            <option value="walkin">🚶 Walk-in Customer (No record)</option>
+            <option value="" disabled>── Registered Customers ──</option>
             {customers.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name} {c.phone_number ? `(${c.phone_number})` : ""}
@@ -424,4 +420,3 @@ export default function NewSale({ user, language = 'English' }) {
     </div>
   );
 }
-
