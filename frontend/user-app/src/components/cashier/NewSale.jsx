@@ -134,7 +134,7 @@ export default function NewSale({ user, language = 'English' }) {
           name: item.name,
         })),
         customer_id: isWalkin ? null : (selectedCustomerId || null),
-        new_customer: !isWalkin && !selectedCustomerId && newCustomerName
+        new_customer: isWalkin && newCustomerName
           ? { name: newCustomerName, phone_number: newCustomerPhone || null }
           : null,
         cashier_id: user?.id || null,
@@ -289,7 +289,15 @@ export default function NewSale({ user, language = 'English' }) {
           <select
             className="form-input"
             value={selectedCustomerId}
-            onChange={(e) => setSelectedCustomerId(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSelectedCustomerId(val);
+              // If an existing registered customer is selected, clear the new-customer fields
+              if (val !== "walkin" && val !== "") {
+                setNewCustomerName("");
+                setNewCustomerPhone("");
+              }
+            }}
           >
             <option value="walkin">🚶 Walk-in Customer (No record)</option>
             <option value="" disabled>── Registered Customers ──</option>
@@ -308,6 +316,11 @@ export default function NewSale({ user, language = 'English' }) {
             value={newCustomerName}
             onChange={(e) => setNewCustomerName(e.target.value)}
             placeholder="Enter full name"
+            disabled={selectedCustomerId !== "walkin" && selectedCustomerId !== ""}
+            style={{
+              opacity: selectedCustomerId !== "walkin" && selectedCustomerId !== "" ? 0.5 : 1,
+              cursor: selectedCustomerId !== "walkin" && selectedCustomerId !== "" ? "not-allowed" : "text",
+            }}
           />
         </div>
         <div className="form-group">
@@ -318,6 +331,11 @@ export default function NewSale({ user, language = 'English' }) {
             value={newCustomerPhone}
             onChange={(e) => setNewCustomerPhone(e.target.value)}
             placeholder="09XX XXX XXXX"
+            disabled={selectedCustomerId !== "walkin" && selectedCustomerId !== ""}
+            style={{
+              opacity: selectedCustomerId !== "walkin" && selectedCustomerId !== "" ? 0.5 : 1,
+              cursor: selectedCustomerId !== "walkin" && selectedCustomerId !== "" ? "not-allowed" : "text",
+            }}
           />
         </div>
       </div>

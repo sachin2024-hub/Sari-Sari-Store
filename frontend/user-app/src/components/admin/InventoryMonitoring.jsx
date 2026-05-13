@@ -227,47 +227,51 @@ export default function InventoryMonitoring({ language = 'English' }) {
           {stockByProduct.length === 0 ? (
             <div style={{ fontSize: 13, color: '#9ca3af' }}>No products yet.</div>
           ) : (
-            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, height: 160, paddingTop: 24, position: 'relative' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 4 }}>
               {stockByProduct.map((item, idx) => {
                 const colors = [
-                  'linear-gradient(180deg,#34d399 0%,#10b981 100%)',
-                  'linear-gradient(180deg,#60a5fa 0%,#3b82f6 100%)',
-                  'linear-gradient(180deg,#f472b6 0%,#ec4899 100%)',
-                  'linear-gradient(180deg,#fb923c 0%,#f97316 100%)',
-                  'linear-gradient(180deg,#a78bfa 0%,#7c3aed 100%)',
-                  'linear-gradient(180deg,#facc15 0%,#eab308 100%)',
+                  'linear-gradient(90deg,#34d399 0%,#10b981 100%)',
+                  'linear-gradient(90deg,#60a5fa 0%,#3b82f6 100%)',
+                  'linear-gradient(90deg,#f472b6 0%,#ec4899 100%)',
+                  'linear-gradient(90deg,#fb923c 0%,#f97316 100%)',
+                  'linear-gradient(90deg,#a78bfa 0%,#7c3aed 100%)',
+                  'linear-gradient(90deg,#facc15 0%,#eab308 100%)',
                 ];
                 return (
                   <div
                     key={item.name}
-                    style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}
                     title={`${item.name}: ${item.stock} units`}
+                    style={{ display: 'flex', alignItems: 'center', gap: 10 }}
                   >
-                    <div style={{ fontSize: 11, fontWeight: 700, color: '#374151', marginBottom: 4 }}>{item.stock}</div>
-                    <div
-                      style={{
-                        width: '100%',
-                        height: `${item.widthPct}%`,
-                        minHeight: 10,
-                        borderRadius: '6px 6px 0 0',
-                        background: colors[idx % colors.length],
-                        transition: 'height 0.4s ease',
-                      }}
-                    />
-                    <div
-                      style={{
-                        fontSize: 10,
-                        color: '#6b7280',
-                        marginTop: 6,
-                        textAlign: 'center',
-                        maxWidth: '100%',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                        width: '100%',
-                      }}
-                    >
+                    {/* Product name label */}
+                    <div style={{
+                      width: 90,
+                      fontSize: 12,
+                      color: '#374151',
+                      fontWeight: 600,
+                      textAlign: 'right',
+                      flexShrink: 0,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}>
                       {item.name}
+                    </div>
+                    {/* Horizontal bar */}
+                    <div style={{ flex: 1, background: '#f3f4f6', borderRadius: 6, overflow: 'hidden', height: 22 }}>
+                      <div
+                        style={{
+                          width: `${item.widthPct}%`,
+                          height: '100%',
+                          borderRadius: 6,
+                          background: colors[idx % colors.length],
+                          transition: 'width 0.5s ease',
+                        }}
+                      />
+                    </div>
+                    {/* Stock count label */}
+                    <div style={{ width: 36, fontSize: 12, fontWeight: 700, color: '#374151', flexShrink: 0 }}>
+                      {item.stock}
                     </div>
                   </div>
                 );
